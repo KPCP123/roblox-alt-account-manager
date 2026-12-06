@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+build/
+dist/
+*.spec
+*.egg-info/
+
+# Compiled binaries
+*.exe
+
+# Local secrets, vaults, exports, and session files
+vault.json
+.vault_*.tmp
+*.csv
+*.dat
+*.key
+*.pem
+.env
+.env.*
+*cookies*
+*passwords*
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
