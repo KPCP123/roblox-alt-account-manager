@@ -2,6 +2,12 @@
 
 A lightweight, zero-dependency Windows desktop utility for managing multiple Roblox alternate accounts with an automated 5-step **Clean Switch** workflow.
 
+## Download
+
+Download the standalone Windows executable (`RobloxAltManager.exe`) from the [Latest Release](https://github.com/justinmartin08/roblox-alt-account-manager/releases/latest) — no Python installation required.
+
+> **Note:** `RobloxAltManager.exe` prompts for Administrator (UAC) privileges on launch so `TMAC.exe` can reset your network adapter during MAC rotation.
+
 ## What It Does
 
 - **DPAPI-Encrypted Vault**: Stores account sessions (`.ROBLOSECURITY` cookies) and optional saved passwords encrypted at rest via Windows DPAPI (`CryptProtectData` / `CryptUnprotectData`) in `%LOCALAPPDATA%\RobloxAltManager\vault.json` using atomic writes. Nothing sensitive is stored or logged in plaintext.
@@ -28,8 +34,8 @@ A lightweight, zero-dependency Windows desktop utility for managing multiple Rob
 ### Run from Source
 
 ```powershell
-git clone <your-repo-url>
-cd <repo-folder>
+git clone https://github.com/justinmartin08/roblox-alt-account-manager.git
+cd roblox-alt-account-manager
 python -m roblox_alt_manager
 ```
 
