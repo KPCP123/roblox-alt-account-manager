@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Roblox Alt Account Manager</title>
+<title>{{APP_TITLE}}</title>
 <style>
   :root {
     --bg: #0c0c0e;
@@ -686,17 +686,17 @@
   <header class="titlebar">
     <div class="title-left pywebview-drag-region">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
-      <span>Roblox Alt Account Manager</span>
+      <span>{{APP_TITLE}}</span>
     </div>
     <div class="title-btns">
-      <button class="win-btn" id="btn-sfx" title="Toggle Sound Effects" aria-label="Toggle Sound Effects"></button>
-      <button class="win-btn" id="btn-min" title="Minimize" aria-label="Minimize">
+      <button class="win-btn" id="btn-sfx" title="Turn app sound effects on or off." aria-label="Toggle Sound Effects"></button>
+      <button class="win-btn" id="btn-min" title="Minimize the manager to the taskbar." aria-label="Minimize">
         <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.4"/></svg>
       </button>
-      <button class="win-btn" id="btn-max" title="Maximize" aria-label="Maximize">
+      <button class="win-btn" id="btn-max" title="Maximize the window or restore its previous size." aria-label="Maximize">
         <svg width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
       </button>
-      <button class="win-btn close" id="btn-close" title="Close" aria-label="Close">
+      <button class="win-btn close" id="btn-close" title="Close the account manager." aria-label="Close">
         <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.4"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.4"/></svg>
       </button>
     </div>
@@ -708,11 +708,11 @@
       <div class="card-header">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><line x1="12" y1="7" x2="12" y2="12"/></svg>
         <span class="card-title">Network &amp; TMAC</span>
-        <button type="button" class="toggle-wrap compact-toggle on" id="toggle-tmac" role="switch" aria-checked="true" title="Enable or disable TMAC MAC address rotation">
+        <button type="button" class="toggle-wrap compact-toggle on" id="toggle-tmac" role="switch" aria-checked="true" title="Use TMAC to change the adapter’s MAC address before launching Roblox.">
           <span class="pill"></span>
           <span>Use TMAC</span>
         </button>
-        <button class="btn sm header-spacer admin-btn" id="btn-elevate" style="display:none;" title="Relaunch as Administrator once so TMAC runs silently without UAC prompts">
+        <button class="btn sm header-spacer admin-btn" id="btn-elevate" style="display:none;" title="Restart the manager with administrator privileges.">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           Run as Admin
         </button>
@@ -722,15 +722,15 @@
         <span class="lbl">Adapter:</span>
         <select id="adapter-select" aria-label="Network Adapter" style="width: 150px;"></select>
         <span class="mac-text grow" id="mac-label">MAC Address: --</span>
-        <button class="btn" id="btn-refresh" data-lockable="1">
+        <button class="btn" id="btn-refresh" data-lockable="1" title="Refresh the list of network adapters and their current MAC addresses.">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           Refresh NICs
         </button>
-        <button class="btn" id="btn-preflight" data-lockable="1">
+        <button class="btn" id="btn-preflight" data-lockable="1" title="Check launch requirements and show the results in the Workflow Log.">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           Preflight
         </button>
-        <button class="btn" id="btn-restore" data-lockable="1">
+        <button class="btn" id="btn-restore" data-lockable="1" title="Restore the adapter’s original MAC address. Your connection may briefly drop.">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           Restore MAC
         </button>
@@ -739,7 +739,7 @@
       <div class="row" id="tmac-path-row">
         <span class="lbl">TMAC Executable:</span>
         <input type="text" id="tmac-input" class="grow" aria-label="TMAC Executable Path" spellcheck="false" />
-        <button class="btn icon-only" id="btn-browse-tmac" title="Browse TMAC.exe" aria-label="Browse TMAC Executable" data-lockable="1">
+        <button class="btn icon-only" id="btn-browse-tmac" title="Locate the installed TMAC.exe file." aria-label="Browse TMAC Executable" data-lockable="1">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </button>
       </div>
@@ -751,7 +751,7 @@
           <select id="launcher-select" aria-label="Roblox Launcher" style="width: 190px;"></select>
           <span class="launcher-path" id="launcher-path"></span>
         </div>
-        <button class="btn icon-only" id="btn-browse-launcher" title="Browse Launcher .exe" aria-label="Browse Launcher Executable" data-lockable="1">
+        <button class="btn icon-only" id="btn-browse-launcher" title="Choose a custom Roblox launcher executable." aria-label="Browse Launcher Executable" data-lockable="1">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </button>
       </div>
@@ -762,7 +762,7 @@
       <div class="card-header">
         <span class="card-title">Accounts (DPAPI Encrypted)</span>
         <span class="card-sub" id="accounts-count">0 Accounts Loaded</span>
-        <button class="btn sm header-spacer" id="btn-open-friends" title="View friends across all saved accounts">
+        <button class="btn sm header-spacer" id="btn-open-friends" title="View friends and live status for one account or all accounts.">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           Friends
         </button>
@@ -782,24 +782,24 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" id="search-input" placeholder="Search accounts..." />
           </div>
-          <button class="btn highlight" id="btn-add" data-lockable="1">+ Add Account</button>
-          <button class="btn" id="btn-capture" data-lockable="1">
+          <button class="btn highlight" id="btn-add" data-lockable="1" title="Add a Roblox account to the local vault.">+ Add Account</button>
+          <button class="btn" id="btn-capture" data-lockable="1" title="Try to save the Roblox account currently signed in on this PC.">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             Capture Session
           </button>
-          <button class="btn" id="btn-import" data-lockable="1">
+          <button class="btn" id="btn-import" data-lockable="1" title="Import Roblox accounts from a CSV file.">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
             Import CSV
           </button>
-          <button class="btn" id="btn-copy-pw" data-lockable="1">
+          <button class="btn" id="btn-copy-pw" data-lockable="1" title="Copy the selected account’s saved password to the clipboard.">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
             Copy Password
           </button>
-          <button class="btn" id="btn-rename" data-lockable="1">
+          <button class="btn" id="btn-rename" data-lockable="1" title="Change the selected account’s name in this manager only.">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             Rename
           </button>
-          <button class="btn" id="btn-remove" data-lockable="1">
+          <button class="btn" id="btn-remove" data-lockable="1" title="Review and confirm removal of the selected account from this manager.">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
             Remove
           </button>
@@ -811,18 +811,18 @@
     <section class="action-bar" id="action-bar">
       <div class="bar-left">
         <input type="text" id="place-input" class="place-input" aria-label="Optional Place ID" placeholder="Place ID (optional)" />
-        <button type="button" class="toggle-wrap" id="toggle-dry-run" role="switch" aria-checked="false">
+        <button type="button" class="toggle-wrap" id="toggle-dry-run" role="switch" aria-checked="false" title="Preview the launch steps without changing local data or starting Roblox.">
           <span class="pill"></span>
           <span>Dry Run</span>
         </button>
-        <button type="button" class="toggle-wrap" id="toggle-multi-instance" role="switch" aria-checked="false" title="Hold Roblox singleton mutex and keep active instances open">
+        <button type="button" class="toggle-wrap" id="toggle-multi-instance" role="switch" aria-checked="false" title="Keep existing Roblox windows open when launching another account.">
           <span class="pill"></span>
           <span>Multi-Instance</span>
         </button>
       </div>
       <div class="bar-right">
-        <button class="btn" id="btn-clean-switch" data-lockable="1">Clean Switch</button>
-        <button class="btn primary" id="btn-clean-launch" data-lockable="1">
+        <button class="btn" id="btn-clean-switch" data-lockable="1" title="Clear local Roblox data and launch with the selected account.">Clean Switch</button>
+        <button class="btn primary" id="btn-clean-launch" data-lockable="1" title="Clear local Roblox data and open Roblox for a new sign-in.">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
           <span id="clean-launch-label">Clean Launch (New Account)</span>
         </button>
@@ -837,7 +837,7 @@
       <div class="card-header" style="margin-bottom: 6px;">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         <span class="card-title">Workflow Log</span>
-        <button type="button" class="btn sm icon-only header-spacer" id="btn-log-fullscreen" aria-label="Expand Workflow Log fullscreen" aria-expanded="false" title="Toggle fullscreen log (Esc to exit)"></button>
+        <button type="button" class="btn sm icon-only header-spacer" id="btn-log-fullscreen" aria-label="Expand Workflow Log fullscreen" aria-expanded="false" title="Expand the Workflow Log to fill the window."></button>
       </div>
       <div class="log-box" id="log-box" role="log" aria-live="polite"></div>
     </section>
@@ -848,10 +848,14 @@
 <div class="drawer-backdrop" id="friends-backdrop">
   <aside class="drawer" onclick="event.stopPropagation()">
     <div class="drawer-top">
-      <span class="card-title">Cross-Account Friends</span>
+      <span class="card-title">Friends</span>
       <span class="card-sub" id="friends-count">0 friends</span>
-      <button class="btn sm header-spacer" id="btn-refresh-friends">Refresh</button>
-      <button class="btn sm" id="btn-close-friends">Close</button>
+      <button class="btn sm header-spacer" id="btn-refresh-friends" title="Reload the current friends list and update online status.">Refresh</button>
+      <button class="btn sm" id="btn-close-friends" title="Close the Friends panel and pause live updates.">Close</button>
+    </div>
+    <div class="drawer-controls">
+      <label class="lbl" for="friend-account">Account</label>
+      <select class="grow" id="friend-account"></select>
     </div>
     <div class="friends-meta" id="friends-meta"></div>
     <div class="drawer-controls">
@@ -860,9 +864,9 @@
         <input type="text" id="friend-search" placeholder="Search friends..." />
       </div>
       <div class="chip-group">
-        <button class="chip active" data-filter="all">All</button>
-        <button class="chip" data-filter="ingame">In Game</button>
-        <button class="chip" data-filter="online">Online</button>
+        <button class="chip active" data-filter="all" title="Show friends of any status, including offline friends.">All</button>
+        <button class="chip" data-filter="ingame" title="Show only friends who are playing a game.">In Game</button>
+        <button class="chip" data-filter="online" title="Show online friends, including those in a game or Roblox Studio.">Online</button>
       </div>
     </div>
     <div class="warn-banner" id="friends-warn"></div>
@@ -1073,6 +1077,12 @@ function applyLogHeight(px, persist = false) {
   return clamped;
 }
 
+// Keep the original hover text when a temporary button state ends.
+function setButtonHint(button, hint) {
+  button.dataset.defaultTitle ??= button.title;
+  button.title = hint || button.dataset.defaultTitle;
+}
+
 function renderLogFullscreenButton() {
   const btn = document.getElementById("btn-log-fullscreen");
   if (!btn) return;
@@ -1080,7 +1090,7 @@ function renderLogFullscreenButton() {
   btn.innerHTML = on ? SVG_COMPRESS : SVG_EXPAND;
   btn.setAttribute("aria-expanded", on ? "true" : "false");
   btn.setAttribute("aria-label", on ? "Exit fullscreen Workflow Log" : "Expand Workflow Log fullscreen");
-  btn.title = on ? "Exit fullscreen log (Esc)" : "Expand fullscreen log";
+  setButtonHint(btn, on && "Return to the main view. You can also press Esc.");
 }
 
 function setLogFullscreen(on, { restoreFocus = false } = {}) {
@@ -1113,6 +1123,7 @@ function renderTmacState() {
     tmacBtn.classList.toggle("on", on);
     tmacBtn.setAttribute("aria-checked", on ? "true" : "false");
     tmacBtn.disabled = state.busy;
+    setButtonHint(tmacBtn, on && "Skip MAC address changes on future launches and switches.");
   }
   const macLbl = document.getElementById("mac-label");
   const tmacRow = document.getElementById("tmac-path-row");
@@ -1127,16 +1138,20 @@ function renderTmacState() {
   const restoreBtn = document.getElementById("btn-restore");
 
   if (adapterSel) adapterSel.disabled = lockTmac;
-  if (refreshBtn) refreshBtn.disabled = lockTmac;
+  if (refreshBtn) {
+    refreshBtn.disabled = lockTmac;
+    setButtonHint(refreshBtn, !on && "Enable TMAC to refresh the list of network adapters.");
+  }
   if (tmacInput) tmacInput.disabled = lockTmac;
-  if (browseTmac) browseTmac.disabled = lockTmac;
+  if (browseTmac) {
+    browseTmac.disabled = lockTmac;
+    setButtonHint(browseTmac, !on && "Enable TMAC to browse for TMAC.exe.");
+  }
 
   const canRestore = on || (state.tmac_available && Boolean((state.adapter_name || "").trim()));
   if (restoreBtn) {
     restoreBtn.disabled = state.busy || !canRestore;
-    restoreBtn.title = canRestore
-      ? "Restore adapter's original hardware MAC"
-      : "Configure a valid TMAC.exe path and adapter to restore MAC";
+    setButtonHint(restoreBtn, !canRestore && "Choose TMAC.exe and an adapter to restore its original MAC address.");
   }
 }
 
@@ -1236,10 +1251,12 @@ function renderAccounts() {
   for (const acc of visible) {
     const row = document.createElement("div");
     row.className = "acc-row";
+    row.title = "Select this account. Double-click to run Clean Switch.";
     if (acc.id === state.selected_account_id) selectedEl = row;
     row.onclick = () => {
       sfx.click();
       state.selected_account_id = acc.id;
+      updateSwitchHint();
       updateRowHighlight(rowsEl, "acc-row", row);
     };
     row.ondblclick = () => document.getElementById("btn-clean-switch").click();
@@ -1266,11 +1283,35 @@ function renderAccounts() {
   requestAnimationFrame(() => updateRowHighlight(rowsEl, "acc-row", selectedEl));
 }
 
+const friendAccount = document.getElementById("friend-account");
+
+function changeFriendAccount() {
+  state.friends = [];
+  state.friends_warnings = [];
+  state.selected_friend_id = null;
+  state.friends_loaded_once = false;
+  state.friends_loading = false;
+  if (document.getElementById("friends-backdrop").classList.contains("open")) triggerLoadFriends();
+}
+
+function renderFriendAccounts() {
+  const previous = friendAccount.value;
+  const ready = state.accounts.filter((a) => a.status === "Ready" || a.status === "Active");
+  friendAccount.replaceChildren(new Option("All accounts", ""));
+  for (const acc of ready) {
+    const duplicate = ready.some((a) => a.id !== acc.id && a.name === acc.name);
+    const label = duplicate ? `${acc.name} (${acc.id.slice(0, 4)})` : acc.name;
+    friendAccount.add(new Option(label, acc.id, false, acc.id === previous));
+  }
+  if (previous !== friendAccount.value) changeFriendAccount();
+}
+
 function renderFriends() {
   const rowsEl = document.getElementById("friend-rows");
   const countEl = document.getElementById("friends-count");
   const warnEl = document.getElementById("friends-warn");
   const metaEl = document.getElementById("friends-meta");
+  document.getElementById("btn-refresh-friends").disabled = state.friends_loading;
 
   if (state.friends_warnings.length > 0) {
     warnEl.textContent = state.friends_warnings.join(" | ");
@@ -1280,14 +1321,14 @@ function renderFriends() {
   }
 
   if (state.friends_loading) {
-    const readyCount = state.accounts.filter((a) => a.status === "Ready" || a.status === "Active").length;
-    const passCount = Math.max(0, state.accounts.length - readyCount);
+    const readyCount = friendAccount.value ? 1 : friendAccount.options.length - 1;
+    const passCount = friendAccount.value ? 0 : state.accounts.length - readyCount;
     const accWord = readyCount === 1 ? "account" : "accounts";
     metaEl.textContent = passCount > 0
-      ? `Checking ${readyCount} ${accWord} with sessions (${passCount} pass-only skipped)...`
-      : `Checking ${readyCount} ${accWord} with sessions...`;
+      ? `Checking ${readyCount} ${accWord} (${passCount} pass-only skipped)...`
+      : `Checking ${readyCount} ${accWord}...`;
     countEl.textContent = "Loading...";
-    rowsEl.innerHTML = '<div class="empty-state">Fetching friends &amp; presence across accounts...</div>';
+    rowsEl.innerHTML = '<div class="empty-state">Fetching friends &amp; presence...</div>';
     return;
   }
 
@@ -1296,8 +1337,8 @@ function renderFriends() {
     const p = state.friends_pass_only_count;
     const accWord = c === 1 ? "account" : "accounts";
     const baseMeta = p > 0
-      ? `Checked ${c} ${accWord} with sessions (${p} pass-only skipped)`
-      : `Checked ${c} ${accWord} with sessions`;
+      ? `Checked ${c} ${accWord} (${p} pass-only skipped)`
+      : `Checked ${c} ${accWord}`;
     metaEl.textContent = state.friends_last_updated
       ? `${baseMeta} \u2022 Live status ${state.friends_last_updated}`
       : baseMeta;
@@ -1331,6 +1372,7 @@ function renderFriends() {
   for (const f of visible) {
     const row = document.createElement("div");
     row.className = "friend-row";
+    row.title = "Select this friend in the list.";
     if (f.user_id === state.selected_friend_id) selectedEl = row;
     row.onclick = () => {
       state.selected_friend_id = f.user_id;
@@ -1362,10 +1404,13 @@ function renderFriends() {
       privBadge.textContent = "Private / Hidden";
       subEl.appendChild(privBadge);
     }
-    const viaEl = document.createElement("div");
-    viaEl.className = "f-via";
-    viaEl.textContent = `via ${f.friended_by.join(", ")}`;
-    info.append(nameEl, subEl, viaEl);
+    info.append(nameEl, subEl);
+    if (!friendAccount.value) {
+      const viaEl = document.createElement("div");
+      viaEl.className = "f-via";
+      viaEl.textContent = `via ${f.friended_by.join(", ")}`;
+      info.appendChild(viaEl);
+    }
 
     row.append(avWrap, info);
 
@@ -1373,6 +1418,7 @@ function renderFriends() {
       const joinBtn = document.createElement("button");
       joinBtn.className = "btn sm primary";
       joinBtn.textContent = "Join";
+      joinBtn.title = "Choose an account to join this friend’s game.";
       joinBtn.onclick = (ev) => {
         ev.stopPropagation();
         sfx.click();
@@ -1385,19 +1431,29 @@ function renderFriends() {
   requestAnimationFrame(() => updateRowHighlight(rowsEl, "friend-row", selectedEl));
 }
 
+function updateSwitchHint() {
+  const needsLogin = selectedAccount()?.status === "Pass Only";
+  setButtonHint(document.getElementById("btn-clean-switch"), needsLogin
+    ? "Review the sign-in options for this password-only account."
+    : state.dry_run && "Preview the account switch without launching Roblox.");
+}
+
 function renderToggles() {
   const dryEl = document.getElementById("toggle-dry-run");
   dryEl.classList.toggle("on", state.dry_run);
   dryEl.setAttribute("aria-checked", state.dry_run ? "true" : "false");
+  setButtonHint(dryEl, state.dry_run && "Turn off the preview to run the next launch or switch.");
+  updateSwitchHint();
 
   const multiEl = document.getElementById("toggle-multi-instance");
   multiEl.classList.toggle("on", state.multi_instance);
   multiEl.setAttribute("aria-checked", state.multi_instance ? "true" : "false");
+  setButtonHint(multiEl, state.multi_instance && "Return to single-instance mode for future launches.");
 
   const sfxBtn = document.getElementById("btn-sfx");
   sfxBtn.innerHTML = state.sfx_enabled ? SVG_SFX_ON : SVG_SFX_OFF;
   sfxBtn.classList.toggle("sfx-off", !state.sfx_enabled);
-  sfxBtn.title = state.sfx_enabled ? "SFX: On (click to mute)" : "SFX: Off (click to enable)";
+  sfxBtn.title = state.sfx_enabled ? "Mute the manager’s sound effects." : "Enable the manager’s sound effects.";
   renderTmacState();
 }
 
@@ -1409,9 +1465,11 @@ function renderAdminButton() {
 function renderCleanLaunchLabel() {
   const lbl = document.getElementById("clean-launch-label");
   if (!lbl) return;
-  lbl.textContent = (state.multi_instance && state.roblox_running)
-    ? "Launch Another Account"
-    : "Clean Launch (New Account)";
+  const another = state.multi_instance && state.roblox_running;
+  lbl.textContent = another ? "Launch Another Account" : "Clean Launch (New Account)";
+  setButtonHint(document.getElementById("btn-clean-launch"), state.dry_run
+    ? "Preview the launch steps without starting Roblox."
+    : another && "Launch another account while keeping the current Roblox windows open.");
 }
 
 let robloxPollTimer = null;
@@ -1488,6 +1546,7 @@ function applyFullState(s) {
   renderAdapters();
   renderLaunchers();
   renderAccounts();
+  renderFriendAccounts();
   renderToggles();
   renderAdminButton();
   syncRobloxRunningPoll();
@@ -1528,6 +1587,7 @@ function showInfoModal(title, message) {
     const ok = document.createElement("button");
     ok.className = "btn primary";
     ok.textContent = "OK";
+    ok.title = "Dismiss this message.";
     ok.onclick = () => { sfx.click(); closeModal(); };
     actions.appendChild(ok);
     box.append(h, p, actions);
@@ -1600,6 +1660,7 @@ function showJoinFriendModal(friend) {
       for (const acc of filtered) {
         const item = document.createElement("div");
         item.className = "acc-picker-item" + (acc.id === chosenId ? " selected" : "");
+        item.title = "Select this account for joining the game.";
         const img = document.createElement("img");
         img.src = state.avatars[acc.name.toLowerCase()] || FALLBACK_USER_SVG;
         img.alt = "";
@@ -1658,16 +1719,24 @@ function showJoinFriendModal(friend) {
       const quick = document.createElement("button");
       quick.className = "btn spacer";
       quick.textContent = `Join with Active (${activeAcc.name})`;
+      quick.title = state.dry_run
+        ? "Preview joining with the active account."
+        : "Join the game using the active account.";
       quick.onclick = () => launchWithAccount(activeAcc.id);
       actions.appendChild(quick);
     }
     const cancel = document.createElement("button");
     cancel.className = "btn";
     cancel.textContent = "Cancel";
+    cancel.title = "Return to Friends without joining.";
     cancel.onclick = () => { sfx.click(); closeModal(); };
     const go = document.createElement("button");
     go.className = "btn primary";
     go.textContent = "Join Server";
+    go.title = state.dry_run
+      ? "Preview joining with the selected account."
+      : friend.game_id ? "Try to join this server with the selected account."
+                       : "Launch the game with the selected account. The exact server is hidden.";
     go.onclick = () => launchWithAccount(chosenId);
     actions.append(cancel, go);
 
@@ -1704,10 +1773,12 @@ function showAddModal() {
     const cancel = document.createElement("button");
     cancel.className = "btn";
     cancel.textContent = "Cancel";
+    cancel.title = "Close without adding an account.";
     cancel.onclick = () => { sfx.click(); closeModal(); };
     const save = document.createElement("button");
     save.className = "btn primary";
     save.textContent = "Save";
+    save.title = "Save this account in the local vault.";
     save.onclick = async () => {
       const res = await api().add_account(i1.value, i2.value);
       i2.value = "";
@@ -1741,10 +1812,12 @@ function showRenameModal(acc) {
     const cancel = document.createElement("button");
     cancel.className = "btn";
     cancel.textContent = "Cancel";
+    cancel.title = "Keep the current account name.";
     cancel.onclick = () => { sfx.click(); closeModal(); };
     const save = document.createElement("button");
     save.className = "btn primary";
     save.textContent = "Save";
+    save.title = "Update this account’s name in the manager.";
     save.onclick = async () => {
       const res = await api().rename_account(acc.id, inp.value);
       if (!res.ok) { err.textContent = res.error; return; }
@@ -1758,7 +1831,7 @@ function showRenameModal(acc) {
   });
 }
 
-function showConfirmModal(title, message, confirmLabel, onConfirm, isDestructive = false) {
+function showConfirmModal(title, message, confirmLabel, confirmHint, onConfirm, isDestructive = false) {
   openModal((box) => {
     const h = document.createElement("h3");
     h.textContent = title;
@@ -1769,10 +1842,12 @@ function showConfirmModal(title, message, confirmLabel, onConfirm, isDestructive
     const cancel = document.createElement("button");
     cancel.className = "btn";
     cancel.textContent = "Cancel";
+    cancel.title = "Close without making changes.";
     cancel.onclick = () => { sfx.click(); closeModal(); };
     const yes = document.createElement("button");
     yes.className = "btn primary";
     yes.textContent = confirmLabel;
+    yes.title = confirmHint;
     yes.onclick = async () => {
       if (isDestructive) sfx.remove(); else sfx.click();
       closeModal();
@@ -1805,6 +1880,7 @@ window.__ramEvent = function (ev) {
     state.roblox_running = Boolean(ev.running);
     renderCleanLaunchLabel();
   } else if (ev.type === "friends") {
+    if (ev.account_id !== friendAccount.value) return;
     state.friends_loading = false;
     state.friends_loaded_once = true;
     state.friends = ev.friends || [];
@@ -1816,6 +1892,7 @@ window.__ramEvent = function (ev) {
     renderFriends();
     if (state.friends.length > 0) sfx.success();
   } else if (ev.type === "friends_presence") {
+    if (ev.account_id !== friendAccount.value || state.friends_loading) return;
     state.friends = ev.friends || state.friends;
     state.friends_last_updated = new Date().toTimeString().slice(0, 8);
     state.avatars = Object.assign(state.avatars, ev.avatars || {});
@@ -1828,16 +1905,17 @@ function selectedAccount() {
 }
 
 async function triggerLoadFriends() {
+  const accountId = friendAccount.value;
   state.friends_loading = true;
+  state.friends_warnings = [];
   renderFriends();
   try {
-    const res = await api().load_friends();
-    if (res && !res.ok) {
-      state.friends_loading = false;
-      renderFriends();
-    }
-  } catch (_) {
+    const res = await api().load_friends(accountId);
+    if (!res.ok) throw new Error(res.error);
+  } catch (err) {
+    if (accountId !== friendAccount.value) return;
     state.friends_loading = false;
+    state.friends_warnings = [err.message || "Could not load friends."];
     renderFriends();
   }
 }
@@ -2022,6 +2100,7 @@ window.addEventListener("pywebviewready", async () => {
       "Remove Account",
       `Delete '${acc.name}' from the encrypted vault?`,
       "Remove",
+      "Delete the saved entry from this manager. Your Roblox account stays intact.",
       async () => {
         await api().remove_account(acc.id);
         applyFullState(await api().get_state());
@@ -2034,7 +2113,7 @@ window.addEventListener("pywebviewready", async () => {
   document.getElementById("btn-open-friends").onclick = () => {
     sfx.click();
     document.getElementById("friends-backdrop").classList.add("open");
-    if (!state.friends_loaded_once) triggerLoadFriends(); else renderFriends();
+    if (!state.friends_loaded_once && !state.friends_loading) triggerLoadFriends(); else renderFriends();
     startFriendsPolling();
   };
   document.getElementById("btn-close-friends").onclick = () => {
@@ -2043,6 +2122,7 @@ window.addEventListener("pywebviewready", async () => {
     stopFriendsPolling();
   };
   document.getElementById("btn-refresh-friends").onclick = () => { sfx.click(); triggerLoadFriends(); };
+  friendAccount.onchange = changeFriendAccount;
   document.getElementById("friend-search").oninput = renderFriends;
   document.querySelectorAll(".chip").forEach((ch) => {
     ch.onclick = () => {
@@ -2058,6 +2138,7 @@ window.addEventListener("pywebviewready", async () => {
     state.dry_run = !state.dry_run;
     if (state.dry_run) sfx.toggleOn(); else sfx.toggleOff();
     renderToggles();
+    renderCleanLaunchLabel();
   };
   document.getElementById("toggle-multi-instance").onclick = async () => {
     const res = await api().set_multi_instance(!state.multi_instance);
@@ -2082,6 +2163,8 @@ window.addEventListener("pywebviewready", async () => {
         "First-Time Login Needed",
         `'${acc.name}' only has a saved password (no session captured yet).\n\nCopy its password and run Clean Launch now? After signing in, it will auto-capture.`,
         "Copy & Clean Launch",
+        state.dry_run ? "Copy the saved password and preview the launch steps."
+                      : "Copy the saved password and open Roblox for sign-in.",
         async () => {
           const cp = await api().copy_password(acc.id);
           if (!cp.ok) { showInfoModal("Clipboard Error", cp.error || "Failed to copy password."); return; }

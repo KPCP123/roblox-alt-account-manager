@@ -300,6 +300,7 @@ def aggregate_friends(
     opener: Callable = urllib.request.urlopen,
     *,
     user_id_cache: dict[str, int] | None = None,
+    cancelled: Callable[[], bool] | None = None,
     pace_seconds: float = 0.65,
     sleep_fn: Callable[[float], None] = time.sleep,
 ) -> tuple[list[FriendEntry], list[str]]:
@@ -309,6 +310,8 @@ def aggregate_friends(
     for idx, (acc_name, cookie) in enumerate(accounts):
         if idx > 0 and pace_seconds > 0:
             sleep_fn(pace_seconds)
+        if cancelled and cancelled():
+            return [], []
         cache_key = (
             hashlib.sha256(roblox_auth._normalize_cookie(cookie).encode("utf-8")).hexdigest()
             if user_id_cache is not None
@@ -366,6 +369,8 @@ def aggregate_friends(
                     existing.display_name = display
                 _merge_presence_into_entry(existing, pres)
 
+    if cancelled and cancelled():
+        return [], []
     missing_ids = [uid for uid, e in merged.items() if not e.username]
     if missing_ids:
         try:
@@ -398,6 +403,7 @@ def refresh_friends_presence(
     *,
     pace_seconds: float = 0.15,
     sleep_fn: Callable[[float], None] = time.sleep,
+    cancelled: Callable[[], bool] | None = None,
 ) -> list[FriendEntry]:
     """Refresh only presence/game/server fields for known friends without hitting /friends."""
     acc_to_fids: dict[str, list[int]] = {}
@@ -414,6 +420,8 @@ def refresh_friends_presence(
     for idx, (acc_name, fids) in enumerate(acc_to_fids.items()):
         if idx > 0 and pace_seconds > 0:
             sleep_fn(pace_seconds)
+        if cancelled and cancelled():
+            return []
         try:
             pres_map = fetch_presences(fids, accounts_by_name[acc_name], opener=opener, sleep_fn=sleep_fn)
         except Exception:

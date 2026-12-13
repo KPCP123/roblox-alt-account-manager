@@ -1,18 +1,34 @@
 # tests/test_app.py
 import json
+import re
 import tempfile
 import unittest
 import uuid
 from pathlib import Path
-from unittest.mock import patch
+from threading import Thread
+from unittest.mock import Mock, patch
 
-from roblox_alt_manager.app import BridgeAPI
+from roblox_alt_manager.app import BridgeAPI, _resolve_ui_html_path
+from roblox_alt_manager.friends import FriendEntry
 from roblox_alt_manager.launchers import LauncherInfo
 from roblox_alt_manager.multi_instance import MultiInstanceGuard
-from roblox_alt_manager.vault import Vault
+from roblox_alt_manager.vault import Account, Vault
 
 
 class TestApp(unittest.TestCase):
+    def test_all_buttons_have_hover_descriptions(self):
+        html = _resolve_ui_html_path().read_text(encoding="utf-8")
+        buttons = re.findall(r"<button\b[^>]*>", html)
+        self.assertTrue(buttons)
+        for button in buttons:
+            self.assertRegex(button, r'\stitle="\S[^"]*"')
+
+        # Each dialog can reuse names like "cancel", so check each creation separately.
+        parts = re.split(r'(\w+)\s*=\s*document\.createElement\("button"\)', html)
+        self.assertGreater(len(parts), 1)
+        for name, body in zip(parts[1::2], parts[2::2]):
+            self.assertRegex(body, rf"\b{name}\.title\s*=\s*\S")
+
     def test_ui_html_has_frameless_titlebar_toggles_and_no_forbidden_controls(self):
         ui_path = Path(__file__).resolve().parent.parent / "roblox_alt_manager" / "ui.html"
         self.assertTrue(ui_path.is_file())
@@ -228,6 +244,49 @@ class TestApp(unittest.TestCase):
                     self.assertTrue(any("RequestGame" in line or "hidden" in line.lower() for line in logs))
             finally:
                 api.shutdown()
+
+    def _friends_api(self):
+        vault = Mock(spec=Vault, multi_instance=False)
+        vault.list_accounts.return_value = [Account("a", "Alpha", "saved"), Account("b", "Beta", "saved")]
+        vault.get_cookie.side_effect = {"a": "cookie-a", "b": "cookie-b"}.__getitem__
+        with patch.object(BridgeAPI, "_detect_and_select_launcher"):
+            api = BridgeAPI(vault=vault, guard=Mock(), auto_load_adapters=False, enable_avatars=False)
+        api._emit = Mock()
+        self.addCleanup(api.shutdown)
+        return api
+
+    @patch.object(Thread, "start", Thread.run)
+    def test_friends_and_presence_use_only_the_selected_account(self):
+        api = self._friends_api()
+        entries = [FriendEntry(7, "Buddy", "Buddy", friended_by=["Beta"])]
+        with patch("roblox_alt_manager.friends.aggregate_friends", return_value=(entries, [])) as load, patch(
+            "roblox_alt_manager.friends.refresh_friends_presence", return_value=entries
+        ) as refresh:
+            self.assertTrue(api.load_friends("b")["ok"])
+            self.assertEqual(load.call_args.args[0], [("Beta", "cookie-b")])
+            api._vault.list_accounts.return_value[1].name = "Renamed"
+            self.assertTrue(api.refresh_friends_presence()["ok"])
+            self.assertEqual(refresh.call_args.args, (entries, {"Beta": "cookie-b"}))
+
+        events = [(call.args[0], call.kwargs["account_id"]) for call in api._emit.call_args_list]
+        self.assertEqual(events, [("friends", "b"), ("friends_presence", "b")])
+
+    @patch.object(Thread, "start", Thread.run)
+    def test_switching_friends_ignores_an_older_load_that_finishes_last(self):
+        api = self._friends_api()
+        current = FriendEntry(2, "New", "New", friended_by=["Beta"])
+
+        def load(accounts, **kwargs):
+            if accounts[0][0] == "Alpha":
+                api.load_friends("b")  # Finish Beta before Alpha returns.
+                return [FriendEntry(1, "Old", "Old", friended_by=["Alpha"])], []
+            return [current], []
+
+        with patch("roblox_alt_manager.friends.aggregate_friends", side_effect=load):
+            self.assertTrue(api.load_friends("a")["ok"])
+        api._emit.assert_called_once()
+        self.assertEqual(api._emit.call_args.kwargs["account_id"], "b")
+        self.assertEqual(api._friends_entries, [current])
 
     def test_bridge_api_load_friends_reports_checked_and_pass_only_counts(self):
         with tempfile.TemporaryDirectory() as tmp:

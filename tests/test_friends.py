@@ -3,6 +3,8 @@ import io
 import json
 import unittest
 from email.message import Message
+from threading import Event
+from unittest.mock import Mock
 from urllib.error import HTTPError
 
 from roblox_alt_manager import friends
@@ -23,6 +25,25 @@ class _FakeResp:
 
 
 class TestFriends(unittest.TestCase):
+    def test_switching_accounts_during_a_pause_stops_the_previous_refresh(self):
+        switched = Event()
+        accounts = [("Alpha", "cookie-a"), ("Beta", "cookie-b")]
+        opener = Mock(side_effect=[
+            _FakeResp({"id": 1}),
+            _FakeResp({"data": [{"id": 7, "name": "Buddy"}]}),
+            _FakeResp({"userPresences": []}),
+            _FakeResp({"userPresences": []}),
+        ])
+        options = dict(opener=opener, sleep_fn=lambda _: switched.set(), cancelled=switched.is_set)
+
+        self.assertEqual(friends.aggregate_friends(accounts, **options), ([], []))
+        self.assertEqual(opener.call_count, 3)  # Only Alpha's authentication, friends and presence.
+
+        switched.clear()
+        buddy = friends.FriendEntry(7, "Buddy", "Buddy", friended_by=["Alpha", "Beta"])
+        self.assertEqual(friends.refresh_friends_presence([buddy], dict(accounts), **options), [])
+        self.assertEqual(opener.call_count, 4)  # One additional presence request.
+
     def test_aggregate_friends_dedups_merges_game_id_and_sorts_ingame_first(self):
         def fake_opener(req, timeout=15):
             url = req.full_url

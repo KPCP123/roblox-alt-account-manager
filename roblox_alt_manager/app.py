@@ -13,7 +13,7 @@ from typing import Any, Callable
 
 import webview
 
-from . import avatars, cleaner, friends, icons, launchers, multi_instance, network, roblox_auth
+from . import APP_NAME, __version__, avatars, cleaner, friends, icons, launchers, multi_instance, network, roblox_auth
 from .launchers import LauncherInfo
 from .multi_instance import MultiInstanceGuard
 from .vault import DEFAULT_TMAC_PATH, Vault
@@ -90,7 +90,8 @@ class BridgeAPI:
         self._friends_loading = False
         self._friends_lock = threading.Lock()
         self._friends_entries: list[friends.FriendEntry] = []
-        self._avatar_gen = 0
+        self._friends_account_id = ""
+        self._friends_gen = 0
         self._friend_user_id_cache: dict[str, int] = {}
         self._watch_cancel: threading.Event | None = None
         self._last_launch_monotonic: float = 0.0
@@ -540,17 +541,23 @@ class BridgeAPI:
             )
         return serialized, av_map
 
-    def load_friends(self) -> dict[str, Any]:
+    def load_friends(self, account_id: str = "") -> dict[str, Any]:
         with self._friends_lock:
-            if self._friends_loading or self._closing:
+            if self._closing or (self._friends_loading and self._friends_account_id == account_id):
                 return {"ok": False, "error": "Friends refresh already in progress."}
             self._friends_loading = True
-            self._avatar_gen += 1
-            gen = self._avatar_gen
+            self._friends_account_id = account_id
+            self._friends_entries = []
+            self._friends_gen += 1
+            gen = self._friends_gen
 
         def worker() -> None:
             try:
+                if self._friends_gen != gen:
+                    return
                 all_accounts = self._vault.list_accounts()
+                if account_id:
+                    all_accounts = [a for a in all_accounts if a.id == account_id]
                 pass_only_count = sum(1 for acc in all_accounts if not acc.cookie_b64)
                 acc_cookies: list[tuple[str, str]] = []
                 for acc in all_accounts:
@@ -560,32 +567,30 @@ class BridgeAPI:
                         except Exception:
                             continue
 
-                checked_count = len(acc_cookies)
-                if not acc_cookies:
-                    self._emit(
-                        "friends",
-                        friends=[],
-                        warnings=["No accounts with a saved cookie yet."],
-                        checked_count=0,
-                        pass_only_count=pass_only_count,
+                if acc_cookies:
+                    entries, warnings = friends.aggregate_friends(
+                        acc_cookies,
+                        user_id_cache=self._friend_user_id_cache,
+                        cancelled=lambda: self._closing or self._friends_gen != gen,
                     )
-                    return
-
-                entries, warnings = friends.aggregate_friends(
-                    acc_cookies,
-                    user_id_cache=self._friend_user_id_cache,
-                )
-                self._friends_entries = list(entries)
-                for w in warnings:
-                    self._log(f"[Friends] {w}", "skipped")
+                else:
+                    entries = []
+                    warnings = ["No saved session for this account." if account_id else "No accounts with a saved cookie yet."]
 
                 serialized, av_map = self._serialize_friend_entries(entries)
+                with self._friends_lock:
+                    if self._friends_gen != gen:
+                        return
+                    self._friends_entries = entries
+                for warning in warnings:
+                    self._log(f"[Friends] {warning}", "skipped")
                 self._emit(
                     "friends",
+                    account_id=account_id,
                     friends=serialized,
                     warnings=warnings,
                     avatars=av_map,
-                    checked_count=checked_count,
+                    checked_count=len(acc_cookies),
                     pass_only_count=pass_only_count,
                 )
 
@@ -598,17 +603,19 @@ class BridgeAPI:
                     if id_name_pairs:
                         def fetch_av() -> None:
                             def on_batch(chunk: dict[str, str]) -> None:
-                                if not self._closing and self._avatar_gen == gen:
+                                if not self._closing and self._friends_gen == gen:
                                     self._emit("avatars", avatars=chunk)
 
                             avatars.fetch_avatars_by_ids(id_name_pairs, on_batch=on_batch)
 
                         threading.Thread(target=fetch_av, daemon=True).start()
             except Exception as exc:
-                self._emit("friends", friends=[], warnings=[str(exc)])
+                if self._friends_gen == gen:
+                    self._emit("friends", account_id=account_id, friends=[], warnings=[str(exc)])
             finally:
                 with self._friends_lock:
-                    self._friends_loading = False
+                    if self._friends_gen == gen:
+                        self._friends_loading = False
 
         threading.Thread(target=worker, daemon=True).start()
         return {"ok": True}
@@ -619,28 +626,42 @@ class BridgeAPI:
                 return {"ok": False}
             self._friends_loading = True
             entries_snapshot = list(self._friends_entries)
+            account_id = self._friends_account_id
+            gen = self._friends_gen
 
         def worker() -> None:
             try:
+                if self._friends_gen != gen:
+                    return
                 acc_map: dict[str, str] = {}
                 needed_names = {name for e in entries_snapshot for name in e.friended_by}
-                for acc in self._vault.list_accounts():
-                    if acc.name in needed_names and acc.cookie_b64:
-                        try:
-                            acc_map[acc.name] = self._vault.get_cookie(acc.id)
-                        except Exception:
-                            continue
+                if account_id:
+                    # The saved account can be renamed while the drawer is closed.
+                    acc_map = dict.fromkeys(needed_names, self._vault.get_cookie(account_id))
+                else:
+                    for acc in self._vault.list_accounts():
+                        if acc.name in needed_names and acc.cookie_b64:
+                            try:
+                                acc_map[acc.name] = self._vault.get_cookie(acc.id)
+                            except Exception:
+                                continue
                 if not acc_map:
                     return
-                updated = friends.refresh_friends_presence(entries_snapshot, acc_map)
-                self._friends_entries = list(updated)
+                updated = friends.refresh_friends_presence(
+                    entries_snapshot, acc_map, cancelled=lambda: self._closing or self._friends_gen != gen
+                )
                 serialized, av_map = self._serialize_friend_entries(updated)
-                self._emit("friends_presence", friends=serialized, avatars=av_map)
+                with self._friends_lock:
+                    if self._friends_gen != gen:
+                        return
+                    self._friends_entries = updated
+                self._emit("friends_presence", account_id=account_id, friends=serialized, avatars=av_map)
             except Exception:
                 pass
             finally:
                 with self._friends_lock:
-                    self._friends_loading = False
+                    if self._friends_gen == gen:
+                        self._friends_loading = False
 
         threading.Thread(target=worker, daemon=True).start()
         return {"ok": True}
@@ -967,10 +988,11 @@ def _resolve_ui_html_path() -> Path:
 def main() -> None:
     ui_path = _resolve_ui_html_path()
     icon_path = _resolve_asset_path("app_icon.ico")
-    html_text = ui_path.read_text(encoding="utf-8")
+    title = f"{APP_NAME} v{__version__}"
+    html_text = ui_path.read_text(encoding="utf-8").replace("{{APP_TITLE}}", title)
     api = BridgeAPI()
     window = webview.create_window(
-        "Roblox Alt Account Manager",
+        title,
         html=html_text,
         js_api=api,
         width=980,

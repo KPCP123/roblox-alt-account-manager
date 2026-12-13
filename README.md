@@ -1,14 +1,19 @@
-# Roblox Alt Account Manager
+# Roblox Alt Account Manager v2.0.2
 
-A lightweight Windows desktop utility built with `pywebview` (native Edge WebView2) for managing multiple Roblox alternate accounts, launching via Official Roblox / Bloxstrap / Fishstrap, running multiple Roblox instances, and joining cross-account friends through an automated 5-step **Clean Switch** workflow.
+Manage multiple Roblox accounts on Windows, launch Roblox through the official client, Bloxstrap, or Fishstrap, and find friends across all your accounts or just one.
+
+## What's New in v2.0.2
+
+- **Friends by account.** Open **Friends** and choose a name from the **Account** dropdown to see that account's friends. Choose **All accounts** to return to the combined list. Search, status filters, and live updates follow your selection.
+- **Button tooltips.** Hover over a button to see what it does. This includes icon buttons, disabled controls, and buttons in dialogs. Some tips change with the current setting.
 
 ## Download
 
-Download the standalone Windows executable (`RobloxAltManager.exe`) from the [Latest Release](https://github.com/justinmartin08/roblox-alt-account-manager/releases/latest) — no Python installation required.
+Check the [latest published release](https://github.com/KPCP123/roblox-alt-account-manager/releases/latest) for a standalone Windows executable. If v2.0.2 isn't listed yet, [build it from this checkout](#build-the-windows-executable).
 
-> **Note (`v2.0.1`):** `RobloxAltManager.exe` embeds an Administrator (`--uac-admin`) manifest and custom dark feather icon so `TMAC.exe` runs silently without repeated UAC prompts and **Multi-Instance** mode can clear existing Roblox singleton handles automatically.
+Run `RobloxAltManager_2.0.2.exe` without installing Python. Windows asks for administrator permission at startup. You can confirm the version in the title bar or under **Properties → Details** on the EXE.
 
-## What's New in v2.0.1
+## Features from v2.0.1 and earlier
 
 - **Expandable Workflow Log**: Drag-resize handle (`96px` to dynamic max, double-click or `ArrowUp`/`ArrowDown` keyboard shortcuts, persisted in `vault.json`) plus a fullscreen toggle (`Esc` to exit) preserving live streaming and scroll position.
 - **TMAC Toggle (`Use TMAC`)**: Persisted switch in the **Network & TMAC** header to enable or disable TMAC MAC rotation and TMAC/NIC preflight checks (dims adapter/path controls when off while keeping **Restore MAC** usable if configured).
@@ -36,17 +41,17 @@ Download the standalone Windows executable (`RobloxAltManager.exe`) from the [La
 - **OS**: Windows 10 / 11 with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11)
 - **Python (source only)**: Python 3.12+ and `pip install -r requirements.txt` (`pywebview>=5.0`)
 - **Roblox Launcher**: Official Roblox (`%LOCALAPPDATA%\Roblox\Versions`), Bloxstrap, Fishstrap, or a custom launcher `.exe`
-- **Technitium MAC Address Changer (TMAC v6)**: Installed at `C:\Program Files (x86)\Technitium\TMACv6.0\TMAC.exe` (or pick a custom path in the UI)
-- **Administrator Privileges**: Required for `TMAC.exe` adapter resets and live Multi-Instance singleton handle closing (embedded via `--uac-admin` in `RobloxAltManager.exe`; click **Run as Admin** in the header when running from source)
+- **Technitium MAC Address Changer (TMAC v6)** is optional. Turn off **Use TMAC** if you want to leave your network adapter unchanged.
+- **Administrator privileges** are required for TMAC adapter resets and some Multi-Instance operations. When running from source, click **Run as Admin** in the header.
 
 ## Setup & Running
 
 ### Run from Source
 
+Download or clone [the repository](https://github.com/KPCP123/roblox-alt-account-manager) and open PowerShell in the project folder. For v2.0.2, check that `roblox_alt_manager/__init__.py` lists `2.0.2` before running these commands.
+
 ```powershell
-git clone https://github.com/justinmartin08/roblox-alt-account-manager.git
-cd roblox-alt-account-manager
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python -m roblox_alt_manager
 ```
 
@@ -56,25 +61,29 @@ python -m roblox_alt_manager
 python -m unittest discover -s tests -v
 ```
 
-### Optional: Build a Standalone Windows `.exe`
+### Build the Windows executable
+
+Run these commands from the project folder on Windows.
 
 ```powershell
-pip install pyinstaller
-python -m PyInstaller --noconfirm --clean --onefile --noconsole --uac-admin --name RobloxAltManager --icon "roblox_alt_manager/app_icon.ico" --add-data "roblox_alt_manager/ui.html;roblox_alt_manager" --add-data "roblox_alt_manager/app_icon.ico;roblox_alt_manager" --hidden-import webview.platforms.winforms --hidden-import webview.platforms.edgechromium --hidden-import clr --hidden-import pythonnet --collect-submodules clr_loader roblox_alt_manager/__main__.py
+python -m pip install -r requirements.txt pyinstaller
+python build_exe.py
 ```
 
-The built executable will appear at `dist\RobloxAltManager.exe`.
+The build writes `RobloxAltManager_2.0.2.exe` to the `RAAM_Releases` folder next to the project folder. If that folder doesn't exist, the build uses `dist` inside the project. The filename, title bar, and Windows file and product versions all use `__version__` from `roblox_alt_manager/__init__.py`.
 
 ## Usage
 
-1. **Select Network Adapter, TMAC & Launcher**: The top panel auto-detects adapters via `Get-NetAdapter` (defaulting to `Wi-Fi`), locates `TMAC.exe`, and detects installed launchers (Official Roblox, Bloxstrap, Fishstrap, or a custom `.exe`). Click **Preflight** to verify prerequisites.
+1. **Choose a launcher.** Select a detected launcher or browse for a custom executable. If **Use TMAC** is on, check the selected adapter and the path to `TMAC.exe`. Click **Preflight** to verify the settings.
 2. **Add Accounts**:
    - **Clean Launch (New Account)** → sign into Roblox → the app auto-captures your session (or click **Capture Session** manually).
    - **+ Add Account** → manually add an account name and `.ROBLOSECURITY` cookie.
    - **Import CSV** → import Roblox entries from a Chrome Passwords CSV export (stored as `Pass Only` until first login + capture; use **Copy Password** to log in on Clean Launch).
 3. **Switch, Multi-Instance & Join Friends**:
    - Toggle **Multi-Instance** to keep running Roblox windows open and run multiple accounts side by side (launching additional accounts shows **Launch Another Account** and marks all active accounts).
-   - Open **Friends** to browse online/in-game friends across all accounts with saved cookies and click **Join** to check server status and launch into their server on any account.
+   - Open **Friends**. The **Account** dropdown starts on **All accounts** and lists individual accounts marked **Ready** or **Active**. **Pass Only** accounts need a saved session before they appear.
+   - Choose an account, then search by name or select **All**, **In Game**, or **Online**. **Refresh** reloads the current list.
+   - Click **Join** to check server status and choose which account to play with. Filtering the list doesn't switch your active account.
    - Toggle **Dry Run** to preview the 5 workflow steps without making changes, or click **Clean Switch** to run live.
 4. **Restore Original MAC**: Click **Restore MAC** anytime to run `TMAC.exe -n "<adapter>" -m -re -s` and revert to the adapter's hardware MAC.
 
