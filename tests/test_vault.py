@@ -180,6 +180,32 @@ class TestDpapiAndVault(unittest.TestCase):
             self.assertEqual(legacy.active_account_ids, [b.id])
             self.assertEqual(legacy.active_account_id, b.id)
 
+    def test_vault_persists_tmac_enabled_and_defaults_true(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy_path = Path(tmp) / "legacy.json"
+            legacy_path.write_text('{"accounts": []}', encoding="utf-8")
+            self.assertTrue(Vault(legacy_path).tmac_enabled)
+
+            vault_path = Path(tmp) / "vault.json"
+            v = Vault(vault_path)
+            self.assertTrue(v.tmac_enabled)
+            v.tmac_enabled = False
+            v.save()
+            self.assertFalse(Vault(vault_path).tmac_enabled)
+
+    def test_vault_persists_log_height_and_defaults_142(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy_path = Path(tmp) / "legacy.json"
+            legacy_path.write_text('{"accounts": []}', encoding="utf-8")
+            self.assertEqual(Vault(legacy_path).log_height, 142)
+
+            vault_path = Path(tmp) / "vault.json"
+            v = Vault(vault_path)
+            self.assertEqual(v.log_height, 142)
+            v.log_height = 240
+            v.save()
+            self.assertEqual(Vault(vault_path).log_height, 240)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -40,6 +40,7 @@ class PreflightReport:
     errors: list[str] = field(default_factory=list)
     launcher: LauncherInfo | None = None
     launcher_ok: bool = True
+    tmac_enabled: bool = True
 
 
 @dataclass
@@ -63,6 +64,7 @@ def run_preflight(
     tmac_path: str,
     adapter_name: str,
     launcher: LauncherInfo | None = None,
+    tmac_enabled: bool = True,
     deps: WorkflowDeps | None = None,
 ) -> PreflightReport:
     d = deps or WorkflowDeps()
@@ -70,7 +72,7 @@ def run_preflight(
 
     admin = d.is_admin()
     tmac_ok = bool(tmac_path.strip()) and Path(tmac_path.strip()).is_file()
-    if not tmac_ok:
+    if tmac_enabled and not tmac_ok:
         errors.append(f"TMAC.exe not found at: {tmac_path}")
 
     launcher_ok = True
@@ -83,13 +85,14 @@ def run_preflight(
             errors.append(f"Launcher executable not found: {launcher.exe_path}")
 
     adapter: AdapterInfo | None = None
-    if not adapter_name.strip():
-        errors.append("No network adapter selected")
-    else:
-        try:
-            adapter = d.get_adapter(adapter_name)
-        except Exception as exc:
-            errors.append(str(exc))
+    if tmac_enabled:
+        if not adapter_name.strip():
+            errors.append("No network adapter selected")
+        else:
+            try:
+                adapter = d.get_adapter(adapter_name)
+            except Exception as exc:
+                errors.append(str(exc))
 
     ls_path: Path | None = None
     ls_ok = False
@@ -116,6 +119,7 @@ def run_preflight(
         errors=errors,
         launcher=launcher,
         launcher_ok=launcher_ok,
+        tmac_enabled=tmac_enabled,
     )
 
 
@@ -129,6 +133,7 @@ def run_clean_switch(
     dry_run: bool = False,
     launcher: LauncherInfo | None = None,
     multi_instance: bool = False,
+    tmac_enabled: bool = True,
     game_id: str | None = None,
     on_step: Callable[[StepUpdate], None] | None = None,
     deps: WorkflowDeps | None = None,
@@ -159,18 +164,26 @@ def run_clean_switch(
     if clean_game and not clean_place:
         fail(1, step1_name, "Place ID is required when launching with a server Game ID")
 
-    report = run_preflight(tmac_path=tmac_path, adapter_name=adapter_name, launcher=launcher, deps=d)
+    report = run_preflight(
+        tmac_path=tmac_path,
+        adapter_name=adapter_name,
+        launcher=launcher,
+        tmac_enabled=tmac_enabled,
+        deps=d,
+    )
     if report.errors:
         fail(1, step1_name, "; ".join(report.errors))
 
     if dry_run:
-        admin_note = "admin" if report.is_admin else "non-admin (will prompt UAC)"
-        mac_note = report.adapter.mac if report.adapter else "unknown"
+        admin_note = "admin" if report.is_admin else ("non-admin (will prompt UAC)" if tmac_enabled else "non-admin")
+        nic_note = f"NIC={adapter_name} [{report.adapter.mac if report.adapter else 'unknown'}]" if tmac_enabled else "TMAC=disabled"
         proc_note = ", ".join(report.running_roblox) if report.running_roblox else "none running"
-        emit(1, step1_name, "ok", f"Dry-run preflight OK ({admin_note}, NIC={adapter_name} [{mac_note}], Roblox={proc_note})")
+        emit(1, step1_name, "ok", f"Dry-run preflight OK ({admin_note}, {nic_note}, Roblox={proc_note})")
         emit(2, "Clear Active Session", "skipped", "Dry run: would clear active account pointer")
         emit(3, "Wipe LocalStorage", "skipped", f"Dry run: would wipe {report.local_storage_path}")
-        if multi_instance and report.running_roblox:
+        if not tmac_enabled:
+            emit(4, "Rotate MAC Address", "skipped", "Dry run: would skip MAC rotation (TMAC disabled)")
+        elif multi_instance and report.running_roblox:
             emit(4, "Rotate MAC Address", "skipped", "Dry run: would skip MAC rotation (Multi-Instance active client running)")
         else:
             emit(4, "Rotate MAC Address", "skipped", f"Dry run: would rotate MAC on '{adapter_name}' via TMAC")
@@ -228,7 +241,9 @@ def run_clean_switch(
 
     # Step 4: MAC Address Rotation
     step4_name = "Rotate MAC Address"
-    if multi_instance and report.running_roblox:
+    if not tmac_enabled:
+        emit(4, step4_name, "skipped", "Skipped MAC rotation (TMAC disabled)")
+    elif multi_instance and report.running_roblox:
         emit(
             4,
             step4_name,

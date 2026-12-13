@@ -219,11 +219,17 @@ class BridgeAPI:
         threading.Timer(0.25, self.close_window).start()
         return {"ok": True}
 
+    def _tmac_available(self) -> bool:
+        raw = (self._vault.tmac_path or DEFAULT_TMAC_PATH).strip()
+        return bool(raw) and Path(raw).is_file()
+
     def _build_state(self, roblox_running: bool) -> dict[str, Any]:
         accounts_list, av_map = self._serialize_accounts()
         cur_l = self._selected_launcher()
         return {
             "tmac_path": self._vault.tmac_path or DEFAULT_TMAC_PATH,
+            "tmac_enabled": bool(self._vault.tmac_enabled),
+            "tmac_available": self._tmac_available(),
             "adapter_name": self._vault.adapter_name or "Wi-Fi",
             "adapters": [
                 {"name": a.name, "status": a.status, "mac": a.mac}
@@ -235,6 +241,7 @@ class BridgeAPI:
             "avatars": av_map,
             "multi_instance": bool(self._vault.multi_instance),
             "sfx_enabled": bool(self._vault.sfx_enabled),
+            "log_height": int(self._vault.log_height),
             "is_admin": network.is_admin(),
             "roblox_running": roblox_running,
         }
@@ -306,7 +313,26 @@ class BridgeAPI:
     def set_tmac_path(self, path: str) -> dict[str, Any]:
         self._vault.tmac_path = path.strip() or DEFAULT_TMAC_PATH
         self._vault.save()
-        return {"ok": True}
+        return {"ok": True, "tmac_available": self._tmac_available()}
+
+    def set_log_height(self, height: int) -> dict[str, Any]:
+        try:
+            clamped = max(96, min(900, int(height)))
+        except (TypeError, ValueError):
+            clamped = 142
+        self._vault.log_height = clamped
+        self._vault.save()
+        return {"ok": True, "log_height": clamped}
+
+    def set_tmac_enabled(self, enabled: bool) -> dict[str, Any]:
+        val = bool(enabled)
+        self._vault.tmac_enabled = val
+        self._vault.save()
+        if val:
+            self._log("[TMAC] Enabled — MAC address rotation active.", "ok")
+        else:
+            self._log("[TMAC] Disabled — MAC rotation & TMAC preflight checks skipped.", "skipped")
+        return {"ok": True, "tmac_enabled": val, "tmac_available": self._tmac_available()}
 
     def browse_tmac(self) -> dict[str, Any]:
         win = self._window
@@ -321,7 +347,7 @@ class BridgeAPI:
             path = str(chosen[0])
             self._vault.tmac_path = path
             self._vault.save()
-            return {"ok": True, "tmac_path": path}
+            return {"ok": True, "tmac_path": path, "tmac_available": self._tmac_available()}
         return {"ok": False}
 
     def select_launcher(self, launcher_id: str) -> dict[str, Any]:
@@ -718,19 +744,31 @@ class BridgeAPI:
     def run_preflight(self) -> dict[str, Any]:
         tmac = self._vault.tmac_path or DEFAULT_TMAC_PATH
         adapter = self._vault.adapter_name or "Wi-Fi"
+        tmac_enabled = bool(self._vault.tmac_enabled)
         launcher = self._selected_launcher()
 
         def task() -> None:
-            report = run_preflight(tmac_path=tmac, adapter_name=adapter, launcher=launcher)
+            report = run_preflight(
+                tmac_path=tmac,
+                adapter_name=adapter,
+                launcher=launcher,
+                tmac_enabled=tmac_enabled,
+            )
             self._log("--- Preflight Check ---")
-            self._log(f"  Admin: {'Yes' if report.is_admin else 'No (TMAC will prompt UAC)'}")
-            self._log(f"  TMAC: {'OK' if report.tmac_exists else 'MISSING'} ({report.tmac_path})")
+            if tmac_enabled:
+                self._log(f"  Admin: {'Yes' if report.is_admin else 'No (TMAC will prompt UAC)'}")
+                self._log(f"  TMAC: {'OK' if report.tmac_exists else 'MISSING'} ({report.tmac_path})")
+            else:
+                self._log(f"  Admin: {'Yes' if report.is_admin else 'No'}")
+                self._log("  TMAC: Disabled (MAC rotation skipped)", "skipped")
             if launcher is not None:
                 l_state = "OK" if report.launcher_ok else "INVALID"
                 self._log(f"  Launcher: {launcher.name} [{l_state}] ({launcher.exe_path})")
             else:
                 self._log("  Launcher: MISSING (no launcher detected — click Browse)", "failed")
-            if report.adapter:
+            if not tmac_enabled:
+                self._log("  NIC: Skipped (TMAC disabled)", "skipped")
+            elif report.adapter:
                 self._log(f"  NIC: {report.adapter.name} | {report.adapter.status} | {report.adapter.mac}")
             else:
                 self._log(f"  NIC: Not found ({adapter})", "failed")
@@ -792,6 +830,7 @@ class BridgeAPI:
         self._stop_session_watcher()
         tmac = self._vault.tmac_path or DEFAULT_TMAC_PATH
         adapter = self._vault.adapter_name or "Wi-Fi"
+        tmac_enabled = bool(self._vault.tmac_enabled)
         multi = bool(self._vault.multi_instance)
         clean_place = place_id.strip() or None
 
@@ -832,6 +871,7 @@ class BridgeAPI:
                     dry_run=dry_run,
                     launcher=launcher,
                     multi_instance=multi,
+                    tmac_enabled=tmac_enabled,
                     game_id=game_id,
                     on_step=on_step,
                 )
@@ -843,16 +883,17 @@ class BridgeAPI:
                 else:
                     self._emit("state", state=self._build_state(self._has_running_roblox() if self._vault.multi_instance else False))
                 if not dry_run:
-                    try:
-                        found = network.list_adapters()
-                        self._adapters = found
-                        self._emit(
-                            "adapters",
-                            adapters=[{"name": a.name, "status": a.status, "mac": a.mac} for a in found],
-                            adapter_name=adapter,
-                        )
-                    except Exception:
-                        pass
+                    if tmac_enabled:
+                        try:
+                            found = network.list_adapters()
+                            self._adapters = found
+                            self._emit(
+                                "adapters",
+                                adapters=[{"name": a.name, "status": a.status, "mac": a.mac} for a in found],
+                                adapter_name=adapter,
+                            )
+                        except Exception:
+                            pass
                     if clean_launch:
                         self._start_session_watcher()
             except WorkflowError as exc:

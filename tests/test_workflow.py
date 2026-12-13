@@ -500,6 +500,85 @@ class TestWorkflow(unittest.TestCase):
             self.assertEqual(vault.active_account_ids, [acc_a_id])
             self.assertEqual(vault.active_account_id, acc_a_id)
 
+    def test_preflight_skips_tmac_and_adapter_checks_when_tmac_disabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            deps = WorkflowDeps(
+                is_admin=lambda: False,
+                list_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                get_adapter=lambda _name: (_ for _ in ()).throw(AssertionError("get_adapter must not run")),
+            )
+
+            report = run_preflight(
+                tmac_path=str(Path(tmp) / "missing_TMAC.exe"),
+                adapter_name="",
+                launcher=launcher,
+                tmac_enabled=False,
+                deps=deps,
+            )
+            self.assertEqual(report.errors, [])
+            self.assertFalse(report.tmac_enabled)
+            self.assertFalse(report.tmac_exists)
+            self.assertIsNone(report.adapter)
+
+    def test_clean_switch_skips_step4_when_tmac_disabled_live_and_dry_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, _tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            spawned = []
+            deps = WorkflowDeps(
+                is_admin=lambda: False,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda skip_locked=False: (Path(tmp) / "Roblox" / "LocalStorage", 1),
+                get_adapter=lambda _name: (_ for _ in ()).throw(AssertionError("get_adapter must not run")),
+                rotate_mac=lambda _p, _a: (_ for _ in ()).throw(AssertionError("rotate_mac must not run")),
+                mint_ticket=lambda _c: "TICKET_NO_TMAC",
+                spawn_launcher=lambda l, uri: spawned.append((l, uri)) or [str(l.exe_path)],
+            )
+            missing_tmac = str(Path(tmp) / "missing_TMAC.exe")
+
+            dry_updates = run_clean_switch(
+                vault=vault,
+                adapter_name="",
+                tmac_path=missing_tmac,
+                account_id=acc_id,
+                dry_run=True,
+                launcher=launcher,
+                tmac_enabled=False,
+                deps=deps,
+            )
+            dry_step4 = [u for u in dry_updates if u.step == 4][0]
+            self.assertEqual(dry_step4.status, "skipped")
+            self.assertIn("TMAC disabled", dry_step4.detail)
+
+            for multi in (False, True):
+                spawned.clear()
+                updates = run_clean_switch(
+                    vault=vault,
+                    adapter_name="",
+                    tmac_path=missing_tmac,
+                    account_id=acc_id,
+                    launcher=launcher,
+                    multi_instance=multi,
+                    tmac_enabled=False,
+                    deps=deps,
+                )
+                by_step = {u.step: u for u in updates if u.status in ("ok", "skipped")}
+                self.assertEqual(by_step[1].status, "skipped" if multi else "ok")
+                self.assertEqual(by_step[3].status, "ok")
+                self.assertEqual(by_step[4].status, "skipped")
+                self.assertIn("TMAC disabled", by_step[4].detail)
+                self.assertEqual(by_step[5].status, "ok")
+                self.assertEqual(vault.active_account_id, acc_id)
+                self.assertEqual(len(spawned), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

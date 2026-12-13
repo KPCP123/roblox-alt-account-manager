@@ -6,11 +6,13 @@ A lightweight Windows desktop utility built with `pywebview` (native Edge WebVie
 
 Download the standalone Windows executable (`RobloxAltManager.exe`) from the [Latest Release](https://github.com/justinmartin08/roblox-alt-account-manager/releases/latest) — no Python installation required.
 
-> **Note (`v2.0.0`):** `RobloxAltManager.exe` embeds an Administrator (`--uac-admin`) manifest and custom dark feather icon so `TMAC.exe` runs silently without repeated UAC prompts and **Multi-Instance** mode can clear existing Roblox singleton handles automatically.
+> **Note (`v2.0.1`):** `RobloxAltManager.exe` embeds an Administrator (`--uac-admin`) manifest and custom dark feather icon so `TMAC.exe` runs silently without repeated UAC prompts and **Multi-Instance** mode can clear existing Roblox singleton handles automatically.
 
-## What's New in v2.0.0
+## What's New in v2.0.1
 
-- **Frameless High-DPI Dark UI**: Built on native Microsoft Edge WebView2 (`pywebview`), featuring a custom frameless dark titlebar with monochrome feather icon, rounded dark cards, live account search, timestamped monospace Workflow Log, "Silky Smooth" transitions, and procedural "Snappy Pop" Web Audio SFX (with persisted titlebar mute toggle).
+- **Expandable Workflow Log**: Drag-resize handle (`96px` to dynamic max, double-click or `ArrowUp`/`ArrowDown` keyboard shortcuts, persisted in `vault.json`) plus a fullscreen toggle (`Esc` to exit) preserving live streaming and scroll position.
+- **TMAC Toggle (`Use TMAC`)**: Persisted switch in the **Network & TMAC** header to enable or disable TMAC MAC rotation and TMAC/NIC preflight checks (dims adapter/path controls when off while keeping **Restore MAC** usable if configured).
+- **Frameless High-DPI Dark UI (`v2.0.0`)**: Built on native Microsoft Edge WebView2 (`pywebview`), featuring a custom frameless dark titlebar with monochrome feather icon, rounded dark cards, live account search, timestamped monospace Workflow Log, "Silky Smooth" transitions, and procedural "Snappy Pop" Web Audio SFX (with persisted titlebar mute toggle).
 - **Multi-Launcher / Bootstrapper Support**: Auto-detects Official Roblox (`%LOCALAPPDATA%\Roblox\Versions`), Bloxstrap, Fishstrap, and registry protocol handlers, plus custom `.exe` browse/persistence and extracted `.exe` icons.
 - **Cached Roblox Avatar Headshots**: Fetches account and friend avatar headshots asynchronously in the background and caches them locally under `%LOCALAPPDATA%\RobloxAltManager\avatar_cache\` with a clean monochrome fallback offline.
 - **Multi-Instance Mode**: Holds the Windows Roblox singleton mutexes (`ROBLOX_singletonEvent` / `ROBLOX_singletonMutex`), clears existing Roblox singleton handles live when elevated, tracks multiple `Active` accounts simultaneously (auto-clearing once no Roblox windows remain), skips killing active Roblox clients and Error 277-inducing MAC resets while a client is running, and skips locked `LocalStorage` files while wiping unlocked session files.

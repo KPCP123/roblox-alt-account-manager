@@ -27,6 +27,7 @@
     --hover-lift: -1px;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { color-scheme: dark; }
   html, body {
     height: 100%;
     background: var(--bg);
@@ -35,6 +36,12 @@
     font-size: 13px;
     overflow: hidden;
     user-select: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
   .shell {
     display: flex;
@@ -136,10 +143,16 @@
     padding: 0 10px;
     font-family: inherit;
     font-size: 12.5px;
-    outline: none;
     transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
   }
   select:focus, input:focus { border-color: #52525b; }
+  select:focus:not(:focus-visible), input:focus:not(:focus-visible) { outline: none; }
+  button:focus-visible, select:focus-visible, input:focus-visible,
+  .toggle-wrap:focus-visible, .log-resize-handle:focus-visible {
+    outline: 2px solid #a1a1aa;
+    outline-offset: 2px;
+  }
+  select:disabled, input:disabled { opacity: 0.45; cursor: not-allowed; }
   select option { background: #18181b; color: var(--text); }
   .grow { flex: 1; min-width: 0; }
   .mac-text {
@@ -219,7 +232,7 @@
   }
 
   /* Accounts Card */
-  .accounts-card { flex: 1; min-height: 245px; }
+  .accounts-card { flex: 1; min-height: 140px; overflow: hidden; }
   .accounts-body {
     flex: 1;
     min-height: 0;
@@ -251,6 +264,7 @@
   .table-rows {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
     position: relative;
   }
   .row-highlight {
@@ -299,6 +313,8 @@
   .rail {
     width: 176px;
     flex-shrink: 0;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -326,11 +342,24 @@
     align-items: center;
     gap: 7px;
     cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: inherit;
     font-size: 12.5px;
     color: var(--text);
     transition: opacity var(--dur-fast) var(--ease);
   }
-  .toggle-wrap:active .pill { transform: scale(var(--press-scale)); }
+  .toggle-wrap:disabled { opacity: 0.48; cursor: not-allowed; }
+  .toggle-wrap:active:not(:disabled) .pill { transform: scale(var(--press-scale)); }
+  .toggle-wrap.compact-toggle {
+    margin-left: 6px;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .toggle-wrap.compact-toggle.on { color: var(--text); }
+  .tmac-disabled { opacity: 0.48; transition: opacity var(--dur-fast) var(--ease); }
   .pill {
     width: 34px;
     height: 19px;
@@ -355,11 +384,58 @@
   .toggle-wrap.on .pill::after { transform: translateX(15px); background: #0c0c0e; }
 
   /* Workflow Log */
-  .log-card { height: 142px; flex-shrink: 0; }
+  .log-card {
+    position: relative;
+    height: 142px;
+    flex-shrink: 0;
+    padding-top: 9px;
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+  .log-resize-handle {
+    position: absolute;
+    top: -5px;
+    left: 20px;
+    right: 20px;
+    height: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    border-radius: 999px;
+    touch-action: none;
+  }
+  .log-grip {
+    width: 36px;
+    height: 3px;
+    border-radius: 999px;
+    background: #2e2e34;
+    transition: background var(--dur-fast) var(--ease), width var(--dur-fast) var(--ease);
+  }
+  .log-resize-handle:hover .log-grip,
+  .log-resize-handle:focus-visible .log-grip,
+  body.resizing-log .log-grip {
+    background: #71717a;
+    width: 52px;
+  }
+  body.resizing-log { cursor: ns-resize; user-select: none; }
+  body.resizing-log .log-box { pointer-events: none; }
+  .log-card.fullscreen {
+    position: fixed;
+    inset: 38px 1px 1px 1px;
+    z-index: 30;
+    height: auto !important;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    padding: 12px 16px 14px;
+  }
+  .log-card.fullscreen .log-resize-handle { display: none; }
   .log-box {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     background: #0e0e10;
     border: 1px solid #202024;
     border-radius: 7px;
@@ -411,6 +487,7 @@
     display: flex;
     flex-direction: column;
     padding: 14px;
+    overscroll-behavior: contain;
     transform: translateX(100%);
     transition: transform var(--dur-med) var(--ease);
     box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
@@ -522,6 +599,7 @@
     border: 1px solid #303036;
     border-radius: 10px;
     padding: 16px;
+    overscroll-behavior: contain;
     box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
     transform: translateY(8px) scale(0.97);
     transition: transform var(--dur-med) var(--ease);
@@ -626,39 +704,43 @@
 
   <main class="main">
     <!-- Network & TMAC Card -->
-    <section class="card">
+    <section class="card" id="network-card">
       <div class="card-header">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><line x1="12" y1="7" x2="12" y2="12"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><line x1="12" y1="7" x2="12" y2="12"/></svg>
         <span class="card-title">Network &amp; TMAC</span>
+        <button type="button" class="toggle-wrap compact-toggle on" id="toggle-tmac" role="switch" aria-checked="true" title="Enable or disable TMAC MAC address rotation">
+          <span class="pill"></span>
+          <span>Use TMAC</span>
+        </button>
         <button class="btn sm header-spacer admin-btn" id="btn-elevate" style="display:none;" title="Relaunch as Administrator once so TMAC runs silently without UAC prompts">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           Run as Admin
         </button>
       </div>
 
       <div class="row">
         <span class="lbl">Adapter:</span>
-        <select id="adapter-select" style="width: 150px;"></select>
+        <select id="adapter-select" aria-label="Network Adapter" style="width: 150px;"></select>
         <span class="mac-text grow" id="mac-label">MAC Address: --</span>
         <button class="btn" id="btn-refresh" data-lockable="1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
           Refresh NICs
         </button>
         <button class="btn" id="btn-preflight" data-lockable="1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
           Preflight
         </button>
         <button class="btn" id="btn-restore" data-lockable="1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
           Restore MAC
         </button>
       </div>
 
-      <div class="row">
+      <div class="row" id="tmac-path-row">
         <span class="lbl">TMAC Executable:</span>
-        <input type="text" id="tmac-input" class="grow" spellcheck="false" />
-        <button class="btn icon-only" id="btn-browse-tmac" title="Browse TMAC.exe" data-lockable="1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <input type="text" id="tmac-input" class="grow" aria-label="TMAC Executable Path" spellcheck="false" />
+        <button class="btn icon-only" id="btn-browse-tmac" title="Browse TMAC.exe" aria-label="Browse TMAC Executable" data-lockable="1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </button>
       </div>
 
@@ -666,11 +748,11 @@
         <span class="lbl">Launcher:</span>
         <div class="launcher-wrap">
           <img id="launcher-icon" class="launcher-icon" alt="" />
-          <select id="launcher-select" style="width: 190px;"></select>
+          <select id="launcher-select" aria-label="Roblox Launcher" style="width: 190px;"></select>
           <span class="launcher-path" id="launcher-path"></span>
         </div>
-        <button class="btn icon-only" id="btn-browse-launcher" title="Browse Launcher .exe" data-lockable="1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <button class="btn icon-only" id="btn-browse-launcher" title="Browse Launcher .exe" aria-label="Browse Launcher Executable" data-lockable="1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         </button>
       </div>
     </section>
@@ -726,34 +808,38 @@
     </section>
 
     <!-- Bottom Action Bar -->
-    <section class="action-bar">
+    <section class="action-bar" id="action-bar">
       <div class="bar-left">
-        <input type="text" id="place-input" class="place-input" placeholder="Place ID (optional)" />
-        <label class="toggle-wrap" id="toggle-dry-run">
+        <input type="text" id="place-input" class="place-input" aria-label="Optional Place ID" placeholder="Place ID (optional)" />
+        <button type="button" class="toggle-wrap" id="toggle-dry-run" role="switch" aria-checked="false">
           <span class="pill"></span>
           <span>Dry Run</span>
-        </label>
-        <label class="toggle-wrap" id="toggle-multi-instance" title="Hold Roblox singleton mutex and keep active instances open">
+        </button>
+        <button type="button" class="toggle-wrap" id="toggle-multi-instance" role="switch" aria-checked="false" title="Hold Roblox singleton mutex and keep active instances open">
           <span class="pill"></span>
           <span>Multi-Instance</span>
-        </label>
+        </button>
       </div>
       <div class="bar-right">
         <button class="btn" id="btn-clean-switch" data-lockable="1">Clean Switch</button>
         <button class="btn primary" id="btn-clean-launch" data-lockable="1">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
           <span id="clean-launch-label">Clean Launch (New Account)</span>
         </button>
       </div>
     </section>
 
     <!-- Workflow Log Card -->
-    <section class="card log-card">
-      <div class="card-header" style="margin-bottom: 6px;">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span class="card-title">Workflow Log</span>
+    <section class="card log-card" id="log-card">
+      <div class="log-resize-handle" id="log-resize-handle" role="separator" aria-orientation="horizontal" aria-label="Resize Workflow Log" aria-valuemin="96" aria-valuemax="500" aria-valuenow="142" tabindex="0" title="Drag to resize log (double-click to reset)">
+        <span class="log-grip" aria-hidden="true"></span>
       </div>
-      <div class="log-box" id="log-box"></div>
+      <div class="card-header" style="margin-bottom: 6px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="card-title">Workflow Log</span>
+        <button type="button" class="btn sm icon-only header-spacer" id="btn-log-fullscreen" aria-label="Expand Workflow Log fullscreen" aria-expanded="false" title="Toggle fullscreen log (Esc to exit)"></button>
+      </div>
+      <div class="log-box" id="log-box" role="log" aria-live="polite"></div>
     </section>
   </main>
 </div>
@@ -794,8 +880,13 @@ const FALLBACK_USER_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#8e8e93"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>'
 )}`;
 
-const SVG_SFX_ON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
-const SVG_SFX_OFF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+const SVG_SFX_ON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+const SVG_SFX_OFF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+const SVG_EXPAND = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+const SVG_COMPRESS = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+
+const LOG_DEFAULT_H = 142;
+const LOG_MIN_H = 96;
 
 const state = {
   accounts: [],
@@ -807,6 +898,11 @@ const state = {
   selected_account_id: null,
   dry_run: false,
   multi_instance: false,
+  tmac_enabled: true,
+  tmac_available: true,
+  log_height: LOG_DEFAULT_H,
+  log_fullscreen: false,
+  log_dragging: false,
   sfx_enabled: true,
   is_admin: true,
   roblox_running: false,
@@ -932,6 +1028,7 @@ function api() {
 
 function appendLog(text, level = "") {
   const box = document.getElementById("log-box");
+  const shouldFollow = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 24;
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
@@ -940,7 +1037,107 @@ function appendLog(text, level = "") {
   line.className = "log-line" + (level ? " " + level : "");
   line.textContent = `[${hh}:${mm}:${ss}] ${text}`;
   box.appendChild(line);
-  box.scrollTop = box.scrollHeight;
+  if (shouldFollow) box.scrollTop = box.scrollHeight;
+}
+
+function getMaxLogHeight() {
+  const main = document.querySelector(".main");
+  const net = document.getElementById("network-card");
+  const bar = document.getElementById("action-bar");
+  const avail = (main ? main.clientHeight : 680) - (net ? net.offsetHeight : 140) - (bar ? bar.offsetHeight : 34) - 180;
+  return Math.max(LOG_MIN_H, avail);
+}
+
+function getCurrentLogHeight() {
+  const card = document.getElementById("log-card");
+  const parsed = parseFloat(card.style.height);
+  return Number.isFinite(parsed) ? parsed : (card.offsetHeight || LOG_DEFAULT_H);
+}
+
+function applyLogHeight(px, persist = false) {
+  const card = document.getElementById("log-card");
+  const handle = document.getElementById("log-resize-handle");
+  const maxH = getMaxLogHeight();
+  const clamped = Math.round(Math.max(LOG_MIN_H, Math.min(maxH, px)));
+  card.style.height = `${clamped}px`;
+  if (handle) {
+    handle.setAttribute("aria-valuemin", String(LOG_MIN_H));
+    handle.setAttribute("aria-valuemax", String(Math.round(maxH)));
+    handle.setAttribute("aria-valuenow", String(clamped));
+  }
+  if (persist) {
+    state.log_height = clamped;
+    const a = api();
+    if (a && a.set_log_height) a.set_log_height(clamped);
+  }
+  return clamped;
+}
+
+function renderLogFullscreenButton() {
+  const btn = document.getElementById("btn-log-fullscreen");
+  if (!btn) return;
+  const on = state.log_fullscreen;
+  btn.innerHTML = on ? SVG_COMPRESS : SVG_EXPAND;
+  btn.setAttribute("aria-expanded", on ? "true" : "false");
+  btn.setAttribute("aria-label", on ? "Exit fullscreen Workflow Log" : "Expand Workflow Log fullscreen");
+  btn.title = on ? "Exit fullscreen log (Esc)" : "Expand fullscreen log";
+}
+
+function setLogFullscreen(on, { restoreFocus = false } = {}) {
+  const next = Boolean(on);
+  if (next === state.log_fullscreen) return;
+  const card = document.getElementById("log-card");
+  const box = document.getElementById("log-box");
+  const wasAtBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) <= 24;
+  const prevTop = box.scrollTop;
+
+  state.log_fullscreen = next;
+  card.classList.toggle("fullscreen", next);
+  renderLogFullscreenButton();
+  if (next) sfx.toggleOn(); else sfx.toggleOff();
+
+  requestAnimationFrame(() => {
+    box.scrollTop = wasAtBottom ? box.scrollHeight : prevTop;
+    if (!next) applyLogHeight(getCurrentLogHeight(), false);
+    if (restoreFocus) {
+      const btn = document.getElementById("btn-log-fullscreen");
+      if (btn) btn.focus();
+    }
+  });
+}
+
+function renderTmacState() {
+  const on = state.tmac_enabled;
+  const tmacBtn = document.getElementById("toggle-tmac");
+  if (tmacBtn) {
+    tmacBtn.classList.toggle("on", on);
+    tmacBtn.setAttribute("aria-checked", on ? "true" : "false");
+    tmacBtn.disabled = state.busy;
+  }
+  const macLbl = document.getElementById("mac-label");
+  const tmacRow = document.getElementById("tmac-path-row");
+  if (macLbl) macLbl.classList.toggle("tmac-disabled", !on);
+  if (tmacRow) tmacRow.classList.toggle("tmac-disabled", !on);
+
+  const lockTmac = state.busy || !on;
+  const adapterSel = document.getElementById("adapter-select");
+  const refreshBtn = document.getElementById("btn-refresh");
+  const tmacInput = document.getElementById("tmac-input");
+  const browseTmac = document.getElementById("btn-browse-tmac");
+  const restoreBtn = document.getElementById("btn-restore");
+
+  if (adapterSel) adapterSel.disabled = lockTmac;
+  if (refreshBtn) refreshBtn.disabled = lockTmac;
+  if (tmacInput) tmacInput.disabled = lockTmac;
+  if (browseTmac) browseTmac.disabled = lockTmac;
+
+  const canRestore = on || (state.tmac_available && Boolean((state.adapter_name || "").trim()));
+  if (restoreBtn) {
+    restoreBtn.disabled = state.busy || !canRestore;
+    restoreBtn.title = canRestore
+      ? "Restore adapter's original hardware MAC"
+      : "Configure a valid TMAC.exe path and adapter to restore MAC";
+  }
 }
 
 function setBusy(busy) {
@@ -948,6 +1145,7 @@ function setBusy(busy) {
   document.querySelectorAll("[data-lockable='1']").forEach((el) => {
     el.disabled = busy;
   });
+  renderTmacState();
 }
 
 function updateRowHighlight(container, rowClass, selectedEl) {
@@ -1188,12 +1386,19 @@ function renderFriends() {
 }
 
 function renderToggles() {
-  document.getElementById("toggle-dry-run").classList.toggle("on", state.dry_run);
-  document.getElementById("toggle-multi-instance").classList.toggle("on", state.multi_instance);
+  const dryEl = document.getElementById("toggle-dry-run");
+  dryEl.classList.toggle("on", state.dry_run);
+  dryEl.setAttribute("aria-checked", state.dry_run ? "true" : "false");
+
+  const multiEl = document.getElementById("toggle-multi-instance");
+  multiEl.classList.toggle("on", state.multi_instance);
+  multiEl.setAttribute("aria-checked", state.multi_instance ? "true" : "false");
+
   const sfxBtn = document.getElementById("btn-sfx");
   sfxBtn.innerHTML = state.sfx_enabled ? SVG_SFX_ON : SVG_SFX_OFF;
   sfxBtn.classList.toggle("sfx-off", !state.sfx_enabled);
   sfxBtn.title = state.sfx_enabled ? "SFX: On (click to mute)" : "SFX: Off (click to enable)";
+  renderTmacState();
 }
 
 function renderAdminButton() {
@@ -1267,6 +1472,12 @@ function applyFullState(s) {
   state.launchers = s.launchers || [];
   state.selected_launcher = s.selected_launcher || null;
   state.multi_instance = Boolean(s.multi_instance);
+  if (typeof s.tmac_enabled === "boolean") state.tmac_enabled = s.tmac_enabled;
+  if (typeof s.tmac_available === "boolean") state.tmac_available = s.tmac_available;
+  if (typeof s.log_height === "number" && Number.isFinite(s.log_height)) {
+    state.log_height = s.log_height;
+    if (!state.log_fullscreen && !state.log_dragging) applyLogHeight(state.log_height, false);
+  }
   if (typeof s.sfx_enabled === "boolean") state.sfx_enabled = s.sfx_enabled;
   if (typeof s.is_admin === "boolean") state.is_admin = s.is_admin;
   if (typeof s.roblox_running === "boolean") state.roblox_running = s.roblox_running;
@@ -1301,6 +1512,8 @@ window.addEventListener("keydown", (e) => {
   } else if (document.getElementById("friends-backdrop").classList.contains("open")) {
     document.getElementById("friends-backdrop").classList.remove("open");
     stopFriendsPolling();
+  } else if (state.log_fullscreen) {
+    setLogFullscreen(false, { restoreFocus: true });
   }
 });
 
@@ -1629,7 +1842,77 @@ async function triggerLoadFriends() {
   }
 }
 
+function initWorkflowLogControls() {
+  renderLogFullscreenButton();
+  applyLogHeight(state.log_height, false);
+
+  const handle = document.getElementById("log-resize-handle");
+  let startY = 0;
+  let startH = LOG_DEFAULT_H;
+
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || state.log_fullscreen) return;
+    state.log_dragging = true;
+    startY = e.clientY;
+    startH = getCurrentLogHeight();
+    document.body.classList.add("resizing-log");
+    try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+
+  handle.addEventListener("pointermove", (e) => {
+    if (!state.log_dragging) return;
+    applyLogHeight(startH + (startY - e.clientY), false);
+  });
+
+  function finishDrag(e) {
+    if (!state.log_dragging) return;
+    state.log_dragging = false;
+    document.body.classList.remove("resizing-log");
+    try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+    applyLogHeight(getCurrentLogHeight(), true);
+  }
+  handle.addEventListener("pointerup", finishDrag);
+  handle.addEventListener("pointercancel", finishDrag);
+
+  handle.addEventListener("dblclick", () => {
+    if (state.log_fullscreen) return;
+    sfx.click();
+    applyLogHeight(LOG_DEFAULT_H, true);
+  });
+
+  handle.addEventListener("keydown", (e) => {
+    if (state.log_fullscreen) return;
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      applyLogHeight(getCurrentLogHeight() + 24, true);
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      applyLogHeight(getCurrentLogHeight() - 24, true);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      applyLogHeight(LOG_MIN_H, true);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      applyLogHeight(getMaxLogHeight(), true);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      sfx.click();
+      applyLogHeight(LOG_DEFAULT_H, true);
+    }
+  });
+
+  document.getElementById("btn-log-fullscreen").onclick = () => {
+    setLogFullscreen(!state.log_fullscreen);
+  };
+
+  window.addEventListener("resize", () => {
+    if (!state.log_fullscreen && !state.log_dragging) applyLogHeight(state.log_height, false);
+  });
+}
+
 window.addEventListener("pywebviewready", async () => {
+  initWorkflowLogControls();
   const s = await api().get_state();
   applyFullState(s);
   appendLog("Ready to switch or launch", "ok");
@@ -1664,12 +1947,32 @@ window.addEventListener("pywebviewready", async () => {
     state.adapter_name = e.target.value;
     await api().select_adapter(state.adapter_name);
     renderAdapters();
+    renderTmacState();
   };
-  document.getElementById("tmac-input").onchange = (e) => api().set_tmac_path(e.target.value);
+  document.getElementById("tmac-input").onchange = async (e) => {
+    const res = await api().set_tmac_path(e.target.value);
+    if (res && typeof res.tmac_available === "boolean") {
+      state.tmac_available = res.tmac_available;
+      renderTmacState();
+    }
+  };
   document.getElementById("btn-browse-tmac").onclick = async () => {
     sfx.click();
     const res = await api().browse_tmac();
-    if (res.ok && res.tmac_path) document.getElementById("tmac-input").value = res.tmac_path;
+    if (res.ok && res.tmac_path) {
+      document.getElementById("tmac-input").value = res.tmac_path;
+      if (typeof res.tmac_available === "boolean") state.tmac_available = res.tmac_available;
+      renderTmacState();
+    }
+  };
+  document.getElementById("toggle-tmac").onclick = async () => {
+    const res = await api().set_tmac_enabled(!state.tmac_enabled);
+    if (res && res.ok) {
+      state.tmac_enabled = Boolean(res.tmac_enabled);
+      if (typeof res.tmac_available === "boolean") state.tmac_available = res.tmac_available;
+      if (state.tmac_enabled) sfx.toggleOn(); else sfx.toggleOff();
+      renderToggles();
+    }
   };
   document.getElementById("launcher-select").onchange = async (e) => {
     sfx.click();

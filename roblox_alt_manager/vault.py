@@ -39,6 +39,8 @@ class Vault:
         self.custom_launcher_path: str = ""
         self.multi_instance: bool = False
         self.sfx_enabled: bool = True
+        self.tmac_enabled: bool = True
+        self.log_height: int = 142
         self.active_account_id: str | None = None
         self.active_account_ids: list[str] = []
         self._accounts: list[Account] = []
@@ -53,6 +55,11 @@ class Vault:
         self.custom_launcher_path = data.get("custom_launcher_path") or ""
         self.multi_instance = bool(data.get("multi_instance", False))
         self.sfx_enabled = bool(data.get("sfx_enabled", True))
+        self.tmac_enabled = bool(data.get("tmac_enabled", True))
+        try:
+            self.log_height = max(96, int(data.get("log_height") or 142))
+        except (TypeError, ValueError):
+            self.log_height = 142
         raw_ids = data.get("active_account_ids")
         if isinstance(raw_ids, list):
             seen_ids: list[str] = []
@@ -85,6 +92,8 @@ class Vault:
             "custom_launcher_path": self.custom_launcher_path,
             "multi_instance": bool(self.multi_instance),
             "sfx_enabled": bool(self.sfx_enabled),
+            "tmac_enabled": bool(self.tmac_enabled),
+            "log_height": int(self.log_height),
             "active_account_id": self.active_account_id,
             "active_account_ids": list(self.active_account_ids),
             "accounts": [asdict(acc) for acc in self._accounts],
