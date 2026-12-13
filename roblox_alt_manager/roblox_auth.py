@@ -115,6 +115,7 @@ def build_launch_uri(
     place_id: str | None = None,
     launch_time_ms: int | None = None,
     browser_tracker_id: int | None = None,
+    game_id: str | None = None,
 ) -> str:
     clean_ticket = ticket.strip()
     if not clean_ticket:
@@ -126,14 +127,25 @@ def build_launch_uri(
         else secrets.randbelow(9_000_000_000) + 1_000_000_000
     )
     clean_place = (place_id or "").strip()
+    clean_game = (game_id or "").strip()
+    if clean_game and not clean_place:
+        raise ValueError("Place ID is required when launching with a server Game ID")
     if clean_place:
         if not clean_place.isdigit():
             raise ValueError(f"Place ID must be numeric, got: {clean_place!r}")
-        launcher_url = (
-            "https://assetgame.roblox.com/game/PlaceLauncher.ashx"
-            f"?request=RequestGame&browserTrackerId={tracker}&placeId={clean_place}"
-            "&isPlayTogetherGame=false"
-        )
+        if clean_game:
+            encoded_game = urllib.parse.quote(clean_game, safe="")
+            launcher_url = (
+                "https://assetgame.roblox.com/game/PlaceLauncher.ashx"
+                f"?request=RequestGameJob&browserTrackerId={tracker}"
+                f"&placeId={clean_place}&gameId={encoded_game}&isPlayTogetherGame=false"
+            )
+        else:
+            launcher_url = (
+                "https://assetgame.roblox.com/game/PlaceLauncher.ashx"
+                f"?request=RequestGame&browserTrackerId={tracker}&placeId={clean_place}"
+                "&isPlayTogetherGame=false"
+            )
         encoded_launcher = urllib.parse.quote(launcher_url, safe="")
         return (
             f"roblox-player:1+launchmode:play+gameinfo:{clean_ticket}"
@@ -169,7 +181,14 @@ def launch_clean_client(
     spawner: Callable = subprocess.Popen,
 ) -> Path:
     exe = find_latest_roblox_exe(local_appdata=local_appdata)
-    spawner([str(exe)], creationflags=_DETACHED_FLAGS, close_fds=True)
+    spawner(
+        [str(exe)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=_DETACHED_FLAGS,
+        close_fds=True,
+    )
     return exe
 
 

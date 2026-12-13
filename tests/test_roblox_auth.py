@@ -103,6 +103,33 @@ class TestRobloxAuth(unittest.TestCase):
         self.assertIn("placelauncherurl:https%3A%2F%2Fassetgame.roblox.com%2Fgame%2FPlaceLauncher.ashx", play_uri)
         self.assertIn("placeId%3D1818", play_uri)
 
+    def test_build_launch_uri_request_game_job_and_validation(self):
+        import urllib.parse
+
+        job_uri = roblox_auth.build_launch_uri(
+            "T3",
+            place_id="1818",
+            game_id="job-uuid-123",
+            launch_time_ms=1700000000000,
+            browser_tracker_id=1234567890,
+        )
+        self.assertIn("launchmode:play", job_uri)
+        self.assertIn("request%3DRequestGameJob", job_uri)
+        self.assertIn("placeId%3D1818", job_uri)
+        self.assertIn("gameId%3Djob-uuid-123", job_uri)
+
+        raw_launcher = [p for p in job_uri.split("+") if p.startswith("placelauncherurl:")][0][len("placelauncherurl:"):]
+        decoded = urllib.parse.unquote(raw_launcher)
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(decoded).query)
+        self.assertEqual(qs["request"], ["RequestGameJob"])
+        self.assertEqual(qs["placeId"], ["1818"])
+        self.assertEqual(qs["gameId"], ["job-uuid-123"])
+        self.assertEqual(qs["browserTrackerId"], ["1234567890"])
+        self.assertEqual(qs["isPlayTogetherGame"], ["false"])
+
+        with self.assertRaises(ValueError):
+            roblox_auth.build_launch_uri("T3", place_id=None, game_id="job-uuid-123")
+
     def test_find_latest_roblox_exe(self):
         with tempfile.TemporaryDirectory() as tmp:
             v1 = Path(tmp) / "Roblox" / "Versions" / "version-old"

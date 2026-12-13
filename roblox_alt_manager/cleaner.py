@@ -14,6 +14,8 @@ ROBLOX_PROCESS_NAMES = (
     "RobloxPlayerBeta.exe",
     "RobloxPlayerLauncher.exe",
     "RobloxStudioBeta.exe",
+    "Bloxstrap.exe",
+    "Fishstrap.exe",
 )
 
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -22,6 +24,7 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 def list_roblox_processes(runner: Callable = subprocess.run) -> list[str]:
     proc = runner(
         ["tasklist", "/FO", "CSV", "/NH"],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         creationflags=_CREATE_NO_WINDOW,
@@ -49,6 +52,7 @@ def kill_roblox_processes(
     for name in running:
         runner(
             ["taskkill", "/F", "/T", "/IM", name],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             creationflags=_CREATE_NO_WINDOW,
@@ -90,15 +94,19 @@ def validate_local_storage_path(local_appdata: str | None) -> Path:
     return target
 
 
-def wipe_local_storage(local_appdata: str | None = None) -> tuple[Path, int]:
+def wipe_local_storage_detailed(
+    local_appdata: str | None = None,
+    skip_locked: bool = False,
+) -> tuple[Path, int, list[str]]:
     base = local_appdata if local_appdata is not None else os.environ.get("LOCALAPPDATA", "")
     target = validate_local_storage_path(base)
     if not target.exists():
-        return target, 0
+        return target, 0, []
     if not target.is_dir():
         raise ValueError(f"LocalStorage path is not a directory: {target}")
 
     removed = 0
+    skipped: list[str] = []
     for entry in list(target.iterdir()):
         try:
             if hasattr(os.path, "isjunction") and os.path.isjunction(str(entry)):
@@ -108,8 +116,28 @@ def wipe_local_storage(local_appdata: str | None = None) -> tuple[Path, int]:
                 entry.unlink()
                 removed += 1
             elif entry.is_dir():
-                shutil.rmtree(entry)
-                removed += 1
+                if skip_locked:
+                    locked_inside: list[str] = []
+
+                    def _on_exc(_fn, path_str: str, _exc: BaseException) -> None:
+                        locked_inside.append(Path(path_str).name)
+
+                    shutil.rmtree(entry, onexc=_on_exc)
+                    if entry.exists():
+                        skipped.extend(locked_inside or [entry.name])
+                    else:
+                        removed += 1
+                else:
+                    shutil.rmtree(entry)
+                    removed += 1
         except OSError as exc:
+            if skip_locked:
+                skipped.append(entry.name)
+                continue
             raise OSError(f"Failed to remove locked or protected path '{entry}': {exc}") from exc
+    return target, removed, skipped
+
+
+def wipe_local_storage(local_appdata: str | None = None, skip_locked: bool = False) -> tuple[Path, int]:
+    target, removed, _ = wipe_local_storage_detailed(local_appdata=local_appdata, skip_locked=skip_locked)
     return target, removed

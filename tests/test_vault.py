@@ -101,6 +101,85 @@ class TestDpapiAndVault(unittest.TestCase):
             self.assertTrue(created_new)
             self.assertEqual(Vault(vault_path).get_cookie(acc_new.id), "cookie-new-3")
 
+    def test_vault_persists_launcher_prefs_and_loads_legacy_vault(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault_path = Path(tmp) / "vault.json"
+            vault = Vault(vault_path)
+            vault.launcher_id = "custom"
+            vault.custom_launcher_path = r"C:\Apps\Bloxstrap\Bloxstrap.exe"
+            vault.save()
+
+            reloaded = Vault(vault_path)
+            self.assertEqual(reloaded.launcher_id, "custom")
+            self.assertEqual(reloaded.custom_launcher_path, r"C:\Apps\Bloxstrap\Bloxstrap.exe")
+
+            legacy_path = Path(tmp) / "legacy_vault.json"
+            legacy_path.write_text('{"tmac_path": "C:\\\\TMAC.exe", "accounts": []}', encoding="utf-8")
+            legacy = Vault(legacy_path)
+            self.assertEqual(legacy.launcher_id, "")
+            self.assertEqual(legacy.custom_launcher_path, "")
+            self.assertFalse(legacy.multi_instance)
+
+    def test_vault_persists_multi_instance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault_path = Path(tmp) / "vault.json"
+            v = Vault(vault_path)
+            self.assertFalse(v.multi_instance)
+            v.multi_instance = True
+            v.save()
+            self.assertTrue(Vault(vault_path).multi_instance)
+
+    def test_vault_persists_sfx_enabled_and_defaults_true(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy_path = Path(tmp) / "legacy.json"
+            legacy_path.write_text('{"accounts": []}', encoding="utf-8")
+            self.assertTrue(Vault(legacy_path).sfx_enabled)
+
+            vault_path = Path(tmp) / "vault.json"
+            v = Vault(vault_path)
+            self.assertTrue(v.sfx_enabled)
+            v.sfx_enabled = False
+            v.save()
+            self.assertFalse(Vault(vault_path).sfx_enabled)
+
+    def test_vault_tracks_multiple_active_accounts_and_clears_on_reset_or_remove(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault_path = Path(tmp) / "vault.json"
+            v = Vault(vault_path)
+            a = v.add_account("AltOne", "cookie-1")
+            b = v.add_account("AltTwo", "cookie-2")
+
+            v.set_active_account(a.id)
+            v.add_active_account(b.id)
+            self.assertEqual(v.active_account_ids, [a.id, b.id])
+            self.assertEqual(v.active_account_id, b.id)
+
+            reloaded = Vault(vault_path)
+            self.assertEqual(reloaded.active_account_ids, [a.id, b.id])
+            self.assertEqual(reloaded.active_account_id, b.id)
+
+            # Adding an existing active ID deduplicates and moves it to the end.
+            reloaded.add_active_account(a.id)
+            self.assertEqual(reloaded.active_account_ids, [b.id, a.id])
+
+            reloaded.remove_account(a.id)
+            self.assertEqual(reloaded.active_account_ids, [b.id])
+            self.assertEqual(reloaded.active_account_id, b.id)
+
+            reloaded.set_active_account(None)
+            self.assertEqual(reloaded.active_account_ids, [])
+            self.assertIsNone(reloaded.active_account_id)
+
+            # Legacy vault JSON with only active_account_id populates active_account_ids.
+            legacy_path = Path(tmp) / "legacy_active.json"
+            legacy_path.write_text(
+                f'{{"active_account_id": "{b.id}", "accounts": [{{"id": "{b.id}", "name": "AltTwo"}}]}}',
+                encoding="utf-8",
+            )
+            legacy = Vault(legacy_path)
+            self.assertEqual(legacy.active_account_ids, [b.id])
+            self.assertEqual(legacy.active_account_id, b.id)
+
 
 if __name__ == "__main__":
     unittest.main()

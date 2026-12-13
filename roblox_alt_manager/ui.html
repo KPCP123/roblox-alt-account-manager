@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roblox Alt Account Manager</title>
+<style>
+  :root {
+    --bg: #0c0c0e;
+    --card: #141416;
+    --card-border: #26262a;
+    --input: #1b1b1f;
+    --input-border: #2e2e34;
+    --btn: #1b1b1f;
+    --btn-hover: #26262c;
+    --text: #f0f0f2;
+    --muted: #8e8e93;
+    --row-hover: #1c1c20;
+    --row-sel: #24242a;
+    --ok: #4ade80;
+    --err: #f87171;
+    --skip: #71717a;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 220ms;
+    --dur-med: 320ms;
+    --press-scale: 0.97;
+    --hover-lift: -1px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 13px;
+    overflow: hidden;
+    user-select: none;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    border: 1px solid #1f1f23;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Custom Frameless Titlebar */
+  .titlebar {
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px 0 14px;
+    background: var(--bg);
+  }
+  .title-left {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    flex: 1;
+    height: 100%;
+  }
+  .title-btns {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .win-btn {
+    width: 34px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  }
+  .win-btn:hover { background: #222227; color: var(--text); transform: translateY(var(--hover-lift)); }
+  .win-btn:active { transform: scale(var(--press-scale)); }
+  .win-btn.close:hover { background: #dc2626; color: #ffffff; }
+  .win-btn.sfx-off { opacity: 0.48; }
+
+  .main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 14px 12px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+    flex-shrink: 0;
+  }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .card-sub { font-size: 12px; color: var(--muted); }
+  .header-spacer { margin-left: auto; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .row + .row { margin-top: 8px; }
+  .lbl {
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  select, input[type="text"], input[type="password"] {
+    height: 32px;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--input-border);
+    border-radius: 7px;
+    padding: 0 10px;
+    font-family: inherit;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  }
+  select:focus, input:focus { border-color: #52525b; }
+  select option { background: #18181b; color: var(--text); }
+  .grow { flex: 1; min-width: 0; }
+  .mac-text {
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .launcher-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .launcher-icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+  .launcher-path {
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .btn {
+    height: 31px;
+    padding: 0 11px;
+    border-radius: 7px;
+    border: 1px solid var(--input-border);
+    background: var(--btn);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+      background var(--dur-fast) var(--ease),
+      border-color var(--dur-fast) var(--ease),
+      transform var(--dur-fast) var(--ease),
+      box-shadow var(--dur-fast) var(--ease),
+      opacity var(--dur-fast) var(--ease);
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--btn-hover);
+    border-color: #3f3f46;
+    transform: translateY(var(--hover-lift));
+  }
+  .btn:active:not(:disabled) { transform: scale(var(--press-scale)); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn.icon-only { width: 32px; padding: 0; flex-shrink: 0; }
+  .btn.sm { height: 26px; padding: 0 9px; font-size: 11.5px; }
+  .btn.primary {
+    background: #ffffff;
+    color: #0c0c0e;
+    border-color: #ffffff;
+    font-weight: 600;
+    padding: 0 14px;
+  }
+  .btn.primary:hover:not(:disabled) {
+    background: #e4e4e7;
+    border-color: #e4e4e7;
+    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.14);
+  }
+
+  /* Accounts Card */
+  .accounts-card { flex: 1; min-height: 245px; }
+  .accounts-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 12px;
+  }
+  .table-wrap {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: #111113;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .table-head {
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--card-border);
+    font-size: 11.5px;
+    color: var(--muted);
+    background: #141417;
+    flex-shrink: 0;
+  }
+  .table-head span:last-child { text-align: center; }
+  .table-rows {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+  }
+  .row-highlight {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    background: var(--row-sel);
+    border-left: 2px solid #ffffff;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      transform var(--dur-fast) var(--ease),
+      height var(--dur-fast) var(--ease),
+      opacity var(--dur-fast) var(--ease);
+    z-index: 0;
+  }
+  .acc-row {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 110px;
+    align-items: center;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    transition: background var(--dur-fast) var(--ease);
+  }
+  .acc-row:hover { background: rgba(255, 255, 255, 0.03); }
+  .acc-user { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #222228;
+    flex-shrink: 0;
+    object-fit: cover;
+  }
+  .acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .acc-status { text-align: center; font-size: 12px; color: var(--muted); }
+  .acc-status.active { color: var(--ok); font-weight: 600; }
+  .acc-status.ready { color: #d4d4d8; }
+  .empty-state { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+  /* Right Action Rail */
+  .rail {
+    width: 176px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .search-box { position: relative; display: flex; align-items: center; margin-bottom: 2px; }
+  .search-box svg { position: absolute; left: 9px; color: var(--muted); pointer-events: none; }
+  .search-box input { width: 100%; height: 30px; padding-left: 28px; font-size: 12px; }
+  .rail .btn { width: 100%; height: 29px; font-size: 12px; }
+  .rail .btn.highlight { border-color: #52525b; }
+
+  /* Bottom Bar */
+  .action-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 1px 0;
+  }
+  .bar-left, .bar-right { display: flex; align-items: center; gap: 12px; }
+  .place-input { width: 165px; height: 32px; }
+  .toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text);
+    transition: opacity var(--dur-fast) var(--ease);
+  }
+  .toggle-wrap:active .pill { transform: scale(var(--press-scale)); }
+  .pill {
+    width: 34px;
+    height: 19px;
+    border-radius: 999px;
+    background: #2b2b31;
+    position: relative;
+    transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+    flex-shrink: 0;
+  }
+  .pill::after {
+    content: "";
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    background: #d4d4d8;
+    transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
+  }
+  .toggle-wrap.on .pill { background: #ffffff; }
+  .toggle-wrap.on .pill::after { transform: translateX(15px); background: #0c0c0e; }
+
+  /* Workflow Log */
+  .log-card { height: 142px; flex-shrink: 0; }
+  .log-box {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    background: #0e0e10;
+    border: 1px solid #202024;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: #a1a1aa;
+    user-select: text;
+  }
+  @keyframes logIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .log-line {
+    white-space: pre-wrap;
+    word-break: break-word;
+    animation: logIn var(--dur-fast) var(--ease) both;
+  }
+  .log-line.ok { color: var(--ok); }
+  .log-line.failed { color: var(--err); }
+  .log-line.skipped { color: var(--skip); }
+
+  /* Thin Dark Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2c2c32; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+
+  /* Slide-Over Friends Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 38px 1px 1px 1px;
+    background: rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-med) var(--ease);
+    z-index: 40;
+    display: flex;
+    justify-content: flex-end;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    width: 440px;
+    max-width: 92vw;
+    height: 100%;
+    background: #121215;
+    border-left: 1px solid var(--card-border);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+    transform: translateX(100%);
+    transition: transform var(--dur-med) var(--ease);
+    box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
+  }
+  .drawer-backdrop.open .drawer { transform: translateX(0); }
+  .drawer-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .drawer-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .chip-group { display: flex; gap: 4px; }
+  .chip {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--input-border);
+    background: var(--btn);
+    color: var(--muted);
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+  }
+  .chip:hover { color: var(--text); transform: translateY(var(--hover-lift)); }
+  .chip:active { transform: scale(var(--press-scale)); }
+  .chip.active { background: #ffffff; color: #0c0c0e; border-color: #ffffff; font-weight: 600; }
+  .warn-banner {
+    background: rgba(251, 191, 36, 0.1);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    color: #fcd34d;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    margin-bottom: 8px;
+    max-height: 84px;
+    overflow-y: auto;
+    display: none;
+  }
+  .warn-banner.show { display: block; }
+  .friends-meta {
+    font-size: 11px;
+    color: var(--muted);
+    margin: -4px 0 8px 0;
+  }
+  .friend-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    position: relative;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    background: #0f0f12;
+  }
+  .friend-row {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease);
+  }
+  .friend-row:hover { background: rgba(255, 255, 255, 0.03); }
+  .f-avatar-wrap { position: relative; flex-shrink: 0; }
+  .f-avatar { width: 28px; height: 28px; border-radius: 50%; background: #222228; object-fit: cover; display: block; }
+  .dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid #0f0f12;
+    background: #52525b;
+  }
+  .dot.ingame { background: #4ade80; }
+  .dot.online { background: #60a5fa; }
+  .dot.studio { background: #fb923c; }
+  .f-info { flex: 1; min-width: 0; }
+  .f-name { font-size: 12.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .f-via { font-size: 10.5px; color: #71717a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  /* Dark Modals with Silky Transition */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-fast) var(--ease);
+    z-index: 60;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    width: 400px;
+    background: var(--card);
+    border: 1px solid #303036;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+    transform: translateY(8px) scale(0.97);
+    transition: transform var(--dur-med) var(--ease);
+  }
+  .modal-backdrop.open .modal { transform: translateY(0) scale(1); }
+  .modal h3 { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .modal p { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-bottom: 14px; white-space: pre-line; }
+  .modal-field { margin-bottom: 10px; }
+  .modal-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .modal-field input, .modal-field select { width: 100%; }
+  .modal-err { color: var(--err); font-size: 12px; margin-bottom: 8px; min-height: 16px; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .admin-btn {
+    border-color: rgba(251, 191, 36, 0.35);
+    color: #fcd34d;
+    background: rgba(251, 191, 36, 0.08);
+  }
+  .admin-btn:hover:not(:disabled) {
+    background: rgba(251, 191, 36, 0.16);
+    border-color: rgba(251, 191, 36, 0.55);
+  }
+  .badge-private {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    background: #1f1f24;
+    color: #d4d4d8;
+    border: 1px solid #303036;
+    vertical-align: middle;
+  }
+  .server-pill {
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    margin-bottom: 12px;
+    border: 1px solid #2e2e34;
+    background: #1a1a1e;
+    color: #8e8e93;
+  }
+  .server-pill strong { display: block; font-size: 12px; margin-bottom: 2px; color: #f0f0f2; }
+  .acc-picker {
+    border: 1px solid var(--input-border);
+    border-radius: 7px;
+    background: #0e0e10;
+    overflow: hidden;
+  }
+  .acc-picker-search {
+    width: 100%;
+    height: 29px !important;
+    border: none !important;
+    border-bottom: 1px solid #232328 !important;
+    border-radius: 0 !important;
+    background: #131316 !important;
+    font-size: 12px !important;
+  }
+  .acc-picker-list {
+    max-height: 168px;
+    overflow-y: auto;
+  }
+  .acc-picker-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    transition: background var(--dur-fast) var(--ease);
+  }
+  .acc-picker-item:hover { background: rgba(255, 255, 255, 0.04); }
+  .acc-picker-item.selected { background: var(--row-sel); box-shadow: inset 2px 0 0 #ffffff; }
+  .acc-picker-item img { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+  .acc-picker-tag { margin-left: auto; font-size: 10.5px; color: var(--ok); font-weight: 600; }
+  .modal-actions.split { flex-wrap: wrap; }
+  .modal-actions .spacer { margin-right: auto; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="titlebar">
+    <div class="title-left pywebview-drag-region">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+      <span>Roblox Alt Account Manager</span>
+    </div>
+    <div class="title-btns">
+      <button class="win-btn" id="btn-sfx" title="Toggle Sound Effects" aria-label="Toggle Sound Effects"></button>
+      <button class="win-btn" id="btn-min" title="Minimize" aria-label="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
+      <button class="win-btn" id="btn-max" title="Maximize" aria-label="Maximize">
+        <svg width="11" height="11" viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      </button>
+      <button class="win-btn close" id="btn-close" title="Close" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.4"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Network & TMAC Card -->
+    <section class="card">
+      <div class="card-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><line x1="12" y1="7" x2="12" y2="12"/></svg>
+        <span class="card-title">Network &amp; TMAC</span>
+        <button class="btn sm header-spacer admin-btn" id="btn-elevate" style="display:none;" title="Relaunch as Administrator once so TMAC runs silently without UAC prompts">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Run as Admin
+        </button>
+      </div>
+
+      <div class="row">
+        <span class="lbl">Adapter:</span>
+        <select id="adapter-select" style="width: 150px;"></select>
+        <span class="mac-text grow" id="mac-label">MAC Address: --</span>
+        <button class="btn" id="btn-refresh" data-lockable="1">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh NICs
+        </button>
+        <button class="btn" id="btn-preflight" data-lockable="1">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          Preflight
+        </button>
+        <button class="btn" id="btn-restore" data-lockable="1">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          Restore MAC
+        </button>
+      </div>
+
+      <div class="row">
+        <span class="lbl">TMAC Executable:</span>
+        <input type="text" id="tmac-input" class="grow" spellcheck="false" />
+        <button class="btn icon-only" id="btn-browse-tmac" title="Browse TMAC.exe" data-lockable="1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>
+
+      <div class="row">
+        <span class="lbl">Launcher:</span>
+        <div class="launcher-wrap">
+          <img id="launcher-icon" class="launcher-icon" alt="" />
+          <select id="launcher-select" style="width: 190px;"></select>
+          <span class="launcher-path" id="launcher-path"></span>
+        </div>
+        <button class="btn icon-only" id="btn-browse-launcher" title="Browse Launcher .exe" data-lockable="1">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Accounts (DPAPI Encrypted) Card -->
+    <section class="card accounts-card">
+      <div class="card-header">
+        <span class="card-title">Accounts (DPAPI Encrypted)</span>
+        <span class="card-sub" id="accounts-count">0 Accounts Loaded</span>
+        <button class="btn sm header-spacer" id="btn-open-friends" title="View friends across all saved accounts">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Friends
+        </button>
+      </div>
+
+      <div class="accounts-body">
+        <div class="table-wrap">
+          <div class="table-head">
+            <span>Account</span>
+            <span>Status</span>
+          </div>
+          <div class="table-rows" id="account-rows"></div>
+        </div>
+
+        <aside class="rail">
+          <div class="search-box">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-input" placeholder="Search accounts..." />
+          </div>
+          <button class="btn highlight" id="btn-add" data-lockable="1">+ Add Account</button>
+          <button class="btn" id="btn-capture" data-lockable="1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Capture Session
+          </button>
+          <button class="btn" id="btn-import" data-lockable="1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Import CSV
+          </button>
+          <button class="btn" id="btn-copy-pw" data-lockable="1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+            Copy Password
+          </button>
+          <button class="btn" id="btn-rename" data-lockable="1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Rename
+          </button>
+          <button class="btn" id="btn-remove" data-lockable="1">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            Remove
+          </button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Bottom Action Bar -->
+    <section class="action-bar">
+      <div class="bar-left">
+        <input type="text" id="place-input" class="place-input" placeholder="Place ID (optional)" />
+        <label class="toggle-wrap" id="toggle-dry-run">
+          <span class="pill"></span>
+          <span>Dry Run</span>
+        </label>
+        <label class="toggle-wrap" id="toggle-multi-instance" title="Hold Roblox singleton mutex and keep active instances open">
+          <span class="pill"></span>
+          <span>Multi-Instance</span>
+        </label>
+      </div>
+      <div class="bar-right">
+        <button class="btn" id="btn-clean-switch" data-lockable="1">Clean Switch</button>
+        <button class="btn primary" id="btn-clean-launch" data-lockable="1">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg>
+          <span id="clean-launch-label">Clean Launch (New Account)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Workflow Log Card -->
+    <section class="card log-card">
+      <div class="card-header" style="margin-bottom: 6px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="card-title">Workflow Log</span>
+      </div>
+      <div class="log-box" id="log-box"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Friends Slide-Over Drawer -->
+<div class="drawer-backdrop" id="friends-backdrop">
+  <aside class="drawer" onclick="event.stopPropagation()">
+    <div class="drawer-top">
+      <span class="card-title">Cross-Account Friends</span>
+      <span class="card-sub" id="friends-count">0 friends</span>
+      <button class="btn sm header-spacer" id="btn-refresh-friends">Refresh</button>
+      <button class="btn sm" id="btn-close-friends">Close</button>
+    </div>
+    <div class="friends-meta" id="friends-meta"></div>
+    <div class="drawer-controls">
+      <div class="search-box grow" style="margin-bottom: 0;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="friend-search" placeholder="Search friends..." />
+      </div>
+      <div class="chip-group">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="ingame">In Game</button>
+        <button class="chip" data-filter="online">Online</button>
+      </div>
+    </div>
+    <div class="warn-banner" id="friends-warn"></div>
+    <div class="friend-list" id="friend-rows"></div>
+  </aside>
+</div>
+
+<!-- Modal Backdrop -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" id="modal-content" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+const FALLBACK_USER_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#8e8e93"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>'
+)}`;
+
+const SVG_SFX_ON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+const SVG_SFX_OFF = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+const state = {
+  accounts: [],
+  avatars: {},
+  adapters: [],
+  adapter_name: "",
+  launchers: [],
+  selected_launcher: null,
+  selected_account_id: null,
+  dry_run: false,
+  multi_instance: false,
+  sfx_enabled: true,
+  is_admin: true,
+  roblox_running: false,
+  busy: false,
+  friends: [],
+  friends_warnings: [],
+  friends_checked_count: 0,
+  friends_pass_only_count: 0,
+  friends_last_updated: "",
+  friends_loading: false,
+  friends_loaded_once: false,
+  friend_filter: "all",
+  selected_friend_id: null,
+};
+
+/* "Snappy Pop" Procedural Web Audio API SFX */
+const sfx = (() => {
+  let ctx = null;
+  let lastHover = 0;
+
+  function ensureCtx() {
+    if (!state.sfx_enabled) return null;
+    if (!ctx) {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      ctx = new Ctor();
+    }
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function tone(fStart, fEnd, ms, vol = 0.055, delayMs = 0) {
+    const c = ensureCtx();
+    if (!c) return;
+    const t0 = c.currentTime + delayMs / 1000;
+    const dur = ms / 1000;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(fStart, t0);
+    if (fEnd !== fStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), t0 + dur);
+    }
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.01);
+  }
+
+  function noise(ms, freq = 2000, q = 2, vol = 0.05) {
+    const c = ensureCtx();
+    if (!c) return;
+    const dur = ms / 1000;
+    const len = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const filter = c.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    const gain = c.createGain();
+    const t0 = c.currentTime;
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    src.start(t0);
+  }
+
+  return {
+    unlock() {
+      ensureCtx();
+    },
+    hover() {
+      if (!state.sfx_enabled || !ctx || ctx.state !== "running") return;
+      const now = performance.now();
+      if (now - lastHover < 45) return;
+      lastHover = now;
+      tone(920, 1180, 16, 0.018);
+    },
+    click() {
+      if (!state.sfx_enabled) return;
+      noise(12, 2000, 2, 0.05);
+      tone(500, 780, 28, 0.06);
+    },
+    toggleOn() { tone(440, 880, 55, 0.06); },
+    toggleOff() { tone(700, 340, 55, 0.055); },
+    success() {
+      tone(587, 784, 60, 0.055, 0);
+      tone(880, 1174, 90, 0.055, 55);
+    },
+    launch() {
+      tone(523, 523, 70, 0.06, 0);
+      tone(659, 659, 70, 0.06, 50);
+      tone(1046, 1046, 160, 0.06, 100);
+    },
+    remove() { tone(360, 140, 80, 0.065); },
+  };
+})();
+
+window.addEventListener("pointerdown", () => sfx.unlock(), { once: true, capture: true });
+window.addEventListener("keydown", () => sfx.unlock(), { once: true, capture: true });
+
+document.addEventListener("mouseover", (e) => {
+  const target = e.target.closest(".btn, .win-btn, .chip");
+  if (target && !target.disabled && !target.contains(e.relatedTarget)) {
+    sfx.hover();
+  }
+});
+
+function api() {
+  return window.pywebview && window.pywebview.api;
+}
+
+function appendLog(text, level = "") {
+  const box = document.getElementById("log-box");
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  const line = document.createElement("div");
+  line.className = "log-line" + (level ? " " + level : "");
+  line.textContent = `[${hh}:${mm}:${ss}] ${text}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function setBusy(busy) {
+  state.busy = busy;
+  document.querySelectorAll("[data-lockable='1']").forEach((el) => {
+    el.disabled = busy;
+  });
+}
+
+function updateRowHighlight(container, rowClass, selectedEl) {
+  let bar = container.querySelector(".row-highlight");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.className = "row-highlight";
+    container.prepend(bar);
+  }
+  if (!selectedEl) {
+    bar.style.opacity = "0";
+    return;
+  }
+  bar.style.height = `${selectedEl.offsetHeight}px`;
+  bar.style.transform = `translateY(${selectedEl.offsetTop}px)`;
+  bar.style.opacity = "1";
+}
+
+function renderAdapters() {
+  const sel = document.getElementById("adapter-select");
+  sel.innerHTML = "";
+  for (const a of state.adapters) {
+    const opt = document.createElement("option");
+    opt.value = a.name;
+    opt.textContent = a.name;
+    if (a.name.toLowerCase() === (state.adapter_name || "").toLowerCase()) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  const active = state.adapters.find((a) => a.name.toLowerCase() === (state.adapter_name || "").toLowerCase());
+  const macLbl = document.getElementById("mac-label");
+  if (active) {
+    const st = active.status.toLowerCase() === "up" ? "Up (Active)" : active.status;
+    macLbl.textContent = `MAC Address: ${active.mac || "--"}  \u2022  ${st}`;
+  } else {
+    macLbl.textContent = "MAC Address: --";
+  }
+}
+
+function renderLaunchers() {
+  const sel = document.getElementById("launcher-select");
+  sel.innerHTML = "";
+  for (const l of state.launchers) {
+    const opt = document.createElement("option");
+    opt.value = l.id;
+    opt.textContent = l.name;
+    sel.appendChild(opt);
+  }
+  const customOpt = document.createElement("option");
+  customOpt.value = "custom";
+  customOpt.textContent = "Custom...";
+  sel.appendChild(customOpt);
+
+  const cur = state.selected_launcher;
+  if (cur) {
+    sel.value = cur.id;
+    document.getElementById("launcher-path").textContent = cur.exe_path;
+    document.getElementById("launcher-icon").src = cur.icon || "";
+  } else {
+    sel.value = "custom";
+    document.getElementById("launcher-path").textContent = "No launcher detected \u2014 click Browse";
+  }
+}
+
+function renderAccounts() {
+  const rowsEl = document.getElementById("account-rows");
+  const countEl = document.getElementById("accounts-count");
+  const q = document.getElementById("search-input").value.trim().toLowerCase();
+  const visible = state.accounts.filter((a) => !q || a.name.toLowerCase().includes(q));
+
+  countEl.textContent = q
+    ? `${visible.length} of ${state.accounts.length} Accounts`
+    : `${state.accounts.length} ${state.accounts.length === 1 ? "Account" : "Accounts"} Loaded`;
+
+  rowsEl.innerHTML = "";
+  const hl = document.createElement("div");
+  hl.className = "row-highlight";
+  rowsEl.appendChild(hl);
+
+  if (visible.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = state.accounts.length === 0 ? "No accounts saved yet." : "No accounts match your search.";
+    rowsEl.appendChild(empty);
+    return;
+  }
+
+  let selectedEl = null;
+  for (const acc of visible) {
+    const row = document.createElement("div");
+    row.className = "acc-row";
+    if (acc.id === state.selected_account_id) selectedEl = row;
+    row.onclick = () => {
+      sfx.click();
+      state.selected_account_id = acc.id;
+      updateRowHighlight(rowsEl, "acc-row", row);
+    };
+    row.ondblclick = () => document.getElementById("btn-clean-switch").click();
+
+    const user = document.createElement("div");
+    user.className = "acc-user";
+    const img = document.createElement("img");
+    img.className = "avatar";
+    img.src = state.avatars[acc.name.toLowerCase()] || FALLBACK_USER_SVG;
+    img.alt = "";
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "acc-name";
+    nameSpan.textContent = acc.name;
+    user.append(img, nameSpan);
+
+    const stSpan = document.createElement("span");
+    const stClass = acc.status === "Active" ? " active" : acc.status === "Ready" ? " ready" : "";
+    stSpan.className = "acc-status" + stClass;
+    stSpan.textContent = acc.status;
+
+    row.append(user, stSpan);
+    rowsEl.appendChild(row);
+  }
+  requestAnimationFrame(() => updateRowHighlight(rowsEl, "acc-row", selectedEl));
+}
+
+function renderFriends() {
+  const rowsEl = document.getElementById("friend-rows");
+  const countEl = document.getElementById("friends-count");
+  const warnEl = document.getElementById("friends-warn");
+  const metaEl = document.getElementById("friends-meta");
+
+  if (state.friends_warnings.length > 0) {
+    warnEl.textContent = state.friends_warnings.join(" | ");
+    warnEl.classList.add("show");
+  } else {
+    warnEl.classList.remove("show");
+  }
+
+  if (state.friends_loading) {
+    const readyCount = state.accounts.filter((a) => a.status === "Ready" || a.status === "Active").length;
+    const passCount = Math.max(0, state.accounts.length - readyCount);
+    const accWord = readyCount === 1 ? "account" : "accounts";
+    metaEl.textContent = passCount > 0
+      ? `Checking ${readyCount} ${accWord} with sessions (${passCount} pass-only skipped)...`
+      : `Checking ${readyCount} ${accWord} with sessions...`;
+    countEl.textContent = "Loading...";
+    rowsEl.innerHTML = '<div class="empty-state">Fetching friends &amp; presence across accounts...</div>';
+    return;
+  }
+
+  if (state.friends_loaded_once) {
+    const c = state.friends_checked_count;
+    const p = state.friends_pass_only_count;
+    const accWord = c === 1 ? "account" : "accounts";
+    const baseMeta = p > 0
+      ? `Checked ${c} ${accWord} with sessions (${p} pass-only skipped)`
+      : `Checked ${c} ${accWord} with sessions`;
+    metaEl.textContent = state.friends_last_updated
+      ? `${baseMeta} \u2022 Live status ${state.friends_last_updated}`
+      : baseMeta;
+  } else {
+    metaEl.textContent = "";
+  }
+
+  const q = document.getElementById("friend-search").value.trim().toLowerCase();
+  const visible = state.friends.filter((f) => {
+    if (state.friend_filter === "ingame" && f.presence_type !== 2) return false;
+    if (state.friend_filter === "online" && f.presence_type === 0) return false;
+    if (q && !f.username.toLowerCase().includes(q) && !f.display_name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  countEl.textContent = `${visible.length} of ${state.friends.length} friends`;
+  rowsEl.innerHTML = "";
+  const hl = document.createElement("div");
+  hl.className = "row-highlight";
+  rowsEl.appendChild(hl);
+
+  if (visible.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "empty-state";
+    empty.textContent = state.friends.length === 0 ? "No friends loaded." : "No friends match this filter.";
+    rowsEl.appendChild(empty);
+    return;
+  }
+
+  let selectedEl = null;
+  for (const f of visible) {
+    const row = document.createElement("div");
+    row.className = "friend-row";
+    if (f.user_id === state.selected_friend_id) selectedEl = row;
+    row.onclick = () => {
+      state.selected_friend_id = f.user_id;
+      updateRowHighlight(rowsEl, "friend-row", row);
+    };
+
+    const avWrap = document.createElement("div");
+    avWrap.className = "f-avatar-wrap";
+    const img = document.createElement("img");
+    img.className = "f-avatar";
+    img.src = state.avatars[f.username.toLowerCase()] || FALLBACK_USER_SVG;
+    img.alt = "";
+    const dot = document.createElement("span");
+    const dotCls = f.presence_type === 2 ? "ingame" : f.presence_type === 1 ? "online" : f.presence_type === 3 ? "studio" : "";
+    dot.className = "dot" + (dotCls ? " " + dotCls : "");
+    avWrap.append(img, dot);
+
+    const info = document.createElement("div");
+    info.className = "f-info";
+    const nameEl = document.createElement("div");
+    nameEl.className = "f-name";
+    nameEl.textContent = f.display_name !== f.username ? `${f.display_name} (@${f.username})` : f.username;
+    const subEl = document.createElement("div");
+    subEl.className = "f-sub";
+    subEl.textContent = f.status_text;
+    if (f.presence_type === 2 && f.place_id && !f.game_id) {
+      const privBadge = document.createElement("span");
+      privBadge.className = "badge-private";
+      privBadge.textContent = "Private / Hidden";
+      subEl.appendChild(privBadge);
+    }
+    const viaEl = document.createElement("div");
+    viaEl.className = "f-via";
+    viaEl.textContent = `via ${f.friended_by.join(", ")}`;
+    info.append(nameEl, subEl, viaEl);
+
+    row.append(avWrap, info);
+
+    if (f.presence_type === 2 && f.place_id) {
+      const joinBtn = document.createElement("button");
+      joinBtn.className = "btn sm primary";
+      joinBtn.textContent = "Join";
+      joinBtn.onclick = (ev) => {
+        ev.stopPropagation();
+        sfx.click();
+        showJoinFriendModal(f);
+      };
+      row.appendChild(joinBtn);
+    }
+    rowsEl.appendChild(row);
+  }
+  requestAnimationFrame(() => updateRowHighlight(rowsEl, "friend-row", selectedEl));
+}
+
+function renderToggles() {
+  document.getElementById("toggle-dry-run").classList.toggle("on", state.dry_run);
+  document.getElementById("toggle-multi-instance").classList.toggle("on", state.multi_instance);
+  const sfxBtn = document.getElementById("btn-sfx");
+  sfxBtn.innerHTML = state.sfx_enabled ? SVG_SFX_ON : SVG_SFX_OFF;
+  sfxBtn.classList.toggle("sfx-off", !state.sfx_enabled);
+  sfxBtn.title = state.sfx_enabled ? "SFX: On (click to mute)" : "SFX: Off (click to enable)";
+}
+
+function renderAdminButton() {
+  const btn = document.getElementById("btn-elevate");
+  if (btn) btn.style.display = state.is_admin ? "none" : "inline-flex";
+}
+
+function renderCleanLaunchLabel() {
+  const lbl = document.getElementById("clean-launch-label");
+  if (!lbl) return;
+  lbl.textContent = (state.multi_instance && state.roblox_running)
+    ? "Launch Another Account"
+    : "Clean Launch (New Account)";
+}
+
+let robloxPollTimer = null;
+function syncRobloxRunningPoll() {
+  renderCleanLaunchLabel();
+  const hasActiveAcc = state.accounts.some((a) => a.status === "Active");
+  if (state.multi_instance || hasActiveAcc) {
+    if (robloxPollTimer === null) {
+      robloxPollTimer = setInterval(async () => {
+        try {
+          const r = await api().check_roblox_running();
+          if (r && r.ok && Boolean(r.running) !== state.roblox_running) {
+            state.roblox_running = Boolean(r.running);
+            renderCleanLaunchLabel();
+          }
+        } catch (_) {}
+      }, 4000);
+      api().check_roblox_running().then((r) => {
+        if (r && r.ok) {
+          state.roblox_running = Boolean(r.running);
+          renderCleanLaunchLabel();
+        }
+      }).catch(() => {});
+    }
+  } else if (robloxPollTimer !== null) {
+    clearInterval(robloxPollTimer);
+    robloxPollTimer = null;
+  }
+}
+
+let friendsPollTimer = null;
+function startFriendsPolling() {
+  if (friendsPollTimer !== null) return;
+  friendsPollTimer = setInterval(() => {
+    const isOpen = document.getElementById("friends-backdrop").classList.contains("open");
+    if (!isOpen) {
+      stopFriendsPolling();
+      return;
+    }
+    if (!state.friends_loading && state.friends_loaded_once) {
+      api().refresh_friends_presence();
+    }
+  }, 35000);
+}
+
+function stopFriendsPolling() {
+  if (friendsPollTimer !== null) {
+    clearInterval(friendsPollTimer);
+    friendsPollTimer = null;
+  }
+}
+
+function applyFullState(s) {
+  state.accounts = s.accounts || [];
+  state.avatars = Object.assign(state.avatars, s.avatars || {});
+  state.adapters = s.adapters || [];
+  state.adapter_name = s.adapter_name || "";
+  state.launchers = s.launchers || [];
+  state.selected_launcher = s.selected_launcher || null;
+  state.multi_instance = Boolean(s.multi_instance);
+  if (typeof s.sfx_enabled === "boolean") state.sfx_enabled = s.sfx_enabled;
+  if (typeof s.is_admin === "boolean") state.is_admin = s.is_admin;
+  if (typeof s.roblox_running === "boolean") state.roblox_running = s.roblox_running;
+  document.getElementById("tmac-input").value = s.tmac_path || "";
+  if (state.selected_account_id && !state.accounts.some((a) => a.id === state.selected_account_id)) {
+    state.selected_account_id = null;
+  }
+  renderAdapters();
+  renderLaunchers();
+  renderAccounts();
+  renderToggles();
+  renderAdminButton();
+  syncRobloxRunningPoll();
+}
+
+/* Modals */
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function openModal(buildFn) {
+  const box = document.getElementById("modal-content");
+  box.innerHTML = "";
+  buildFn(box);
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (document.getElementById("modal-backdrop").classList.contains("open")) {
+    closeModal();
+  } else if (document.getElementById("friends-backdrop").classList.contains("open")) {
+    document.getElementById("friends-backdrop").classList.remove("open");
+    stopFriendsPolling();
+  }
+});
+
+function showInfoModal(title, message) {
+  openModal((box) => {
+    const h = document.createElement("h3");
+    h.textContent = title;
+    const p = document.createElement("p");
+    p.textContent = message;
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const ok = document.createElement("button");
+    ok.className = "btn primary";
+    ok.textContent = "OK";
+    ok.onclick = () => { sfx.click(); closeModal(); };
+    actions.appendChild(ok);
+    box.append(h, p, actions);
+  });
+}
+
+function showJoinFriendModal(friend) {
+  const ready = state.accounts.filter((a) => a.status === "Ready" || a.status === "Active");
+  if (ready.length === 0) {
+    return showInfoModal("No Ready Accounts", "Capture or add at least one account with a .ROBLOSECURITY cookie first.");
+  }
+  const activeAcc = ready.find((a) => a.status === "Active") || null;
+  let chosenId = (ready.find((a) => a.id === state.selected_account_id) || ready[0]).id;
+  let checkSeq = 0;
+
+  openModal((box) => {
+    const h = document.createElement("h3");
+    h.textContent = `Join ${friend.display_name}`;
+    const p = document.createElement("p");
+    p.style.marginBottom = "10px";
+    const serverNote = friend.game_id ? `Job ${friend.game_id.slice(0, 8)}...` : "Server ID hidden by privacy";
+    p.textContent = `${friend.status_text}\nPlace ID: ${friend.place_id} \u2022 ${serverNote}`;
+
+    const srvBox = document.createElement("div");
+    srvBox.className = friend.game_id ? "server-pill" : "server-pill private_or_hidden";
+    const srvStrong = document.createElement("strong");
+    srvStrong.textContent = friend.game_id ? "Checking server availability..." : "Private / Hidden Server";
+    const srvDetail = document.createElement("span");
+    srvDetail.textContent = friend.game_id
+      ? "Querying Roblox join status for this server..."
+      : "Server ID is hidden — joining launches the place without guaranteeing the same server.";
+    srvBox.append(srvStrong, srvDetail);
+
+    async function inspectServer(accId) {
+      if (!friend.game_id) return;
+      const mySeq = ++checkSeq;
+      try {
+        const res = await api().check_friend_server(accId, friend.place_id, friend.game_id || "");
+        if (mySeq !== checkSeq || !document.getElementById("modal-backdrop").classList.contains("open")) return;
+        if (res && res.ok) {
+          srvBox.className = "server-pill " + (res.kind || "unknown");
+          srvStrong.textContent = res.label || "Server Status";
+          srvDetail.textContent = res.detail || "";
+        }
+      } catch (_) {}
+    }
+
+    const field = document.createElement("div");
+    field.className = "modal-field";
+    const lbl = document.createElement("label");
+    lbl.textContent = "Launch using saved account:";
+    const picker = document.createElement("div");
+    picker.className = "acc-picker";
+
+    let filterQ = "";
+    const listEl = document.createElement("div");
+    listEl.className = "acc-picker-list";
+
+    function renderPickerItems() {
+      listEl.innerHTML = "";
+      const filtered = ready.filter((a) => !filterQ || a.name.toLowerCase().includes(filterQ));
+      if (filtered.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.style.padding = "12px";
+        empty.textContent = "No matching accounts.";
+        listEl.appendChild(empty);
+        return;
+      }
+      for (const acc of filtered) {
+        const item = document.createElement("div");
+        item.className = "acc-picker-item" + (acc.id === chosenId ? " selected" : "");
+        const img = document.createElement("img");
+        img.src = state.avatars[acc.name.toLowerCase()] || FALLBACK_USER_SVG;
+        img.alt = "";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = acc.name;
+        item.append(img, nameSpan);
+        if (acc.status === "Active") {
+          const tag = document.createElement("span");
+          tag.className = "acc-picker-tag";
+          tag.textContent = "Active";
+          item.appendChild(tag);
+        }
+        item.onclick = () => {
+          sfx.click();
+          chosenId = acc.id;
+          renderPickerItems();
+          inspectServer(chosenId);
+        };
+        listEl.appendChild(item);
+      }
+    }
+
+    if (ready.length > 6) {
+      const searchInp = document.createElement("input");
+      searchInp.type = "text";
+      searchInp.className = "acc-picker-search";
+      searchInp.placeholder = "Filter accounts...";
+      searchInp.oninput = () => {
+        filterQ = searchInp.value.trim().toLowerCase();
+        renderPickerItems();
+      };
+      picker.appendChild(searchInp);
+    }
+    picker.appendChild(listEl);
+    renderPickerItems();
+    field.append(lbl, picker);
+
+    async function launchWithAccount(targetId) {
+      sfx.launch();
+      closeModal();
+      document.getElementById("friends-backdrop").classList.remove("open");
+      stopFriendsPolling();
+      const res = await api().join_friend(
+        targetId,
+        friend.place_id,
+        friend.game_id || "",
+        state.dry_run,
+        friend.username
+      );
+      if (!res.ok && res.error) showInfoModal("Join Friend", res.error);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions split";
+    if (activeAcc) {
+      const quick = document.createElement("button");
+      quick.className = "btn spacer";
+      quick.textContent = `Join with Active (${activeAcc.name})`;
+      quick.onclick = () => launchWithAccount(activeAcc.id);
+      actions.appendChild(quick);
+    }
+    const cancel = document.createElement("button");
+    cancel.className = "btn";
+    cancel.textContent = "Cancel";
+    cancel.onclick = () => { sfx.click(); closeModal(); };
+    const go = document.createElement("button");
+    go.className = "btn primary";
+    go.textContent = "Join Server";
+    go.onclick = () => launchWithAccount(chosenId);
+    actions.append(cancel, go);
+
+    box.append(h, p, srvBox, field, actions);
+    inspectServer(chosenId);
+  });
+}
+
+function showAddModal() {
+  openModal((box) => {
+    const h = document.createElement("h3");
+    h.textContent = "Add Account";
+    const f1 = document.createElement("div");
+    f1.className = "modal-field";
+    const l1 = document.createElement("label");
+    l1.textContent = "Roblox Username";
+    const i1 = document.createElement("input");
+    i1.type = "text";
+    f1.append(l1, i1);
+
+    const f2 = document.createElement("div");
+    f2.className = "modal-field";
+    const l2 = document.createElement("label");
+    l2.textContent = ".ROBLOSECURITY Cookie";
+    const i2 = document.createElement("input");
+    i2.type = "password";
+    f2.append(l2, i2);
+
+    const err = document.createElement("div");
+    err.className = "modal-err";
+
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const cancel = document.createElement("button");
+    cancel.className = "btn";
+    cancel.textContent = "Cancel";
+    cancel.onclick = () => { sfx.click(); closeModal(); };
+    const save = document.createElement("button");
+    save.className = "btn primary";
+    save.textContent = "Save";
+    save.onclick = async () => {
+      const res = await api().add_account(i1.value, i2.value);
+      i2.value = "";
+      if (!res.ok) { err.textContent = res.error; return; }
+      sfx.success();
+      closeModal();
+      applyFullState(await api().get_state());
+    };
+    actions.append(cancel, save);
+    box.append(h, f1, f2, err, actions);
+    setTimeout(() => i1.focus(), 40);
+  });
+}
+
+function showRenameModal(acc) {
+  openModal((box) => {
+    const h = document.createElement("h3");
+    h.textContent = "Rename Account";
+    const f = document.createElement("div");
+    f.className = "modal-field";
+    const l = document.createElement("label");
+    l.textContent = "New Username";
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.value = acc.name;
+    f.append(l, inp);
+    const err = document.createElement("div");
+    err.className = "modal-err";
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const cancel = document.createElement("button");
+    cancel.className = "btn";
+    cancel.textContent = "Cancel";
+    cancel.onclick = () => { sfx.click(); closeModal(); };
+    const save = document.createElement("button");
+    save.className = "btn primary";
+    save.textContent = "Save";
+    save.onclick = async () => {
+      const res = await api().rename_account(acc.id, inp.value);
+      if (!res.ok) { err.textContent = res.error; return; }
+      sfx.success();
+      closeModal();
+      applyFullState(await api().get_state());
+    };
+    actions.append(cancel, save);
+    box.append(h, f, err, actions);
+    setTimeout(() => { inp.focus(); inp.select(); }, 40);
+  });
+}
+
+function showConfirmModal(title, message, confirmLabel, onConfirm, isDestructive = false) {
+  openModal((box) => {
+    const h = document.createElement("h3");
+    h.textContent = title;
+    const p = document.createElement("p");
+    p.textContent = message;
+    const actions = document.createElement("div");
+    actions.className = "modal-actions";
+    const cancel = document.createElement("button");
+    cancel.className = "btn";
+    cancel.textContent = "Cancel";
+    cancel.onclick = () => { sfx.click(); closeModal(); };
+    const yes = document.createElement("button");
+    yes.className = "btn primary";
+    yes.textContent = confirmLabel;
+    yes.onclick = async () => {
+      if (isDestructive) sfx.remove(); else sfx.click();
+      closeModal();
+      await onConfirm();
+    };
+    actions.append(cancel, yes);
+    box.append(h, p, actions);
+  });
+}
+
+window.__ramEvent = function (ev) {
+  if (!ev || !ev.type) return;
+  if (ev.type === "log") {
+    appendLog(ev.text, ev.level || "");
+  } else if (ev.type === "busy") {
+    setBusy(Boolean(ev.busy));
+  } else if (ev.type === "state") {
+    applyFullState(ev.state);
+  } else if (ev.type === "workflow_result") {
+    if (ev.ok) sfx.success();
+  } else if (ev.type === "adapters") {
+    state.adapters = ev.adapters || [];
+    state.adapter_name = ev.adapter_name || state.adapter_name;
+    renderAdapters();
+  } else if (ev.type === "avatars") {
+    state.avatars = Object.assign(state.avatars, ev.avatars || {});
+    renderAccounts();
+    if (document.getElementById("friends-backdrop").classList.contains("open")) renderFriends();
+  } else if (ev.type === "roblox_status") {
+    state.roblox_running = Boolean(ev.running);
+    renderCleanLaunchLabel();
+  } else if (ev.type === "friends") {
+    state.friends_loading = false;
+    state.friends_loaded_once = true;
+    state.friends = ev.friends || [];
+    state.friends_warnings = ev.warnings || [];
+    state.friends_checked_count = Number(ev.checked_count || 0);
+    state.friends_pass_only_count = Number(ev.pass_only_count || 0);
+    state.friends_last_updated = new Date().toTimeString().slice(0, 8);
+    state.avatars = Object.assign(state.avatars, ev.avatars || {});
+    renderFriends();
+    if (state.friends.length > 0) sfx.success();
+  } else if (ev.type === "friends_presence") {
+    state.friends = ev.friends || state.friends;
+    state.friends_last_updated = new Date().toTimeString().slice(0, 8);
+    state.avatars = Object.assign(state.avatars, ev.avatars || {});
+    if (document.getElementById("friends-backdrop").classList.contains("open")) renderFriends();
+  }
+};
+
+function selectedAccount() {
+  return state.accounts.find((a) => a.id === state.selected_account_id) || null;
+}
+
+async function triggerLoadFriends() {
+  state.friends_loading = true;
+  renderFriends();
+  try {
+    const res = await api().load_friends();
+    if (res && !res.ok) {
+      state.friends_loading = false;
+      renderFriends();
+    }
+  } catch (_) {
+    state.friends_loading = false;
+    renderFriends();
+  }
+}
+
+window.addEventListener("pywebviewready", async () => {
+  const s = await api().get_state();
+  applyFullState(s);
+  appendLog("Ready to switch or launch", "ok");
+
+  document.getElementById("modal-backdrop").onclick = closeModal;
+  document.getElementById("friends-backdrop").onclick = () => {
+    sfx.click();
+    document.getElementById("friends-backdrop").classList.remove("open");
+    stopFriendsPolling();
+  };
+  document.getElementById("btn-elevate").onclick = async () => {
+    sfx.click();
+    const res = await api().relaunch_as_admin();
+    if (res && !res.ok && res.error) showInfoModal("Run as Administrator", res.error);
+  };
+
+  document.getElementById("btn-sfx").onclick = async () => {
+    const next = !state.sfx_enabled;
+    const res = await api().set_sfx_enabled(next);
+    if (res.ok) {
+      state.sfx_enabled = res.sfx_enabled;
+      renderToggles();
+      if (state.sfx_enabled) sfx.toggleOn();
+    }
+  };
+  document.getElementById("btn-min").onclick = () => api().minimize_window();
+  document.getElementById("btn-max").onclick = () => api().toggle_maximize();
+  document.getElementById("btn-close").onclick = () => api().close_window();
+
+  document.getElementById("adapter-select").onchange = async (e) => {
+    sfx.click();
+    state.adapter_name = e.target.value;
+    await api().select_adapter(state.adapter_name);
+    renderAdapters();
+  };
+  document.getElementById("tmac-input").onchange = (e) => api().set_tmac_path(e.target.value);
+  document.getElementById("btn-browse-tmac").onclick = async () => {
+    sfx.click();
+    const res = await api().browse_tmac();
+    if (res.ok && res.tmac_path) document.getElementById("tmac-input").value = res.tmac_path;
+  };
+  document.getElementById("launcher-select").onchange = async (e) => {
+    sfx.click();
+    const val = e.target.value;
+    const res = val === "custom" ? await api().browse_launcher() : await api().select_launcher(val);
+    applyFullState(await api().get_state());
+    if (res && !res.ok && res.error) showInfoModal("Launcher Error", res.error);
+  };
+  document.getElementById("btn-browse-launcher").onclick = async () => {
+    sfx.click();
+    const res = await api().browse_launcher();
+    applyFullState(await api().get_state());
+    if (res && !res.ok && res.error) showInfoModal("Launcher Error", res.error);
+  };
+
+  document.getElementById("btn-refresh").onclick = () => { sfx.click(); api().refresh_adapters(); };
+  document.getElementById("btn-preflight").onclick = () => { sfx.click(); api().run_preflight(); };
+  document.getElementById("btn-restore").onclick = () => { sfx.click(); api().restore_mac(); };
+
+  document.getElementById("search-input").oninput = renderAccounts;
+  document.getElementById("btn-add").onclick = () => { sfx.click(); showAddModal(); };
+  document.getElementById("btn-capture").onclick = () => { sfx.click(); api().capture_session(); };
+  document.getElementById("btn-import").onclick = async () => {
+    sfx.click();
+    const res = await api().import_csv();
+    if (res && !res.ok && res.error) showInfoModal("Import Error", res.error);
+    if (res && res.ok) sfx.success();
+    applyFullState(await api().get_state());
+  };
+  document.getElementById("btn-copy-pw").onclick = async () => {
+    const acc = selectedAccount();
+    if (!acc) return showInfoModal("Select Account", "Select an account to copy its password.");
+    const res = await api().copy_password(acc.id);
+    if (res.ok) sfx.success(); else showInfoModal("No Password", res.error);
+  };
+  document.getElementById("btn-rename").onclick = () => {
+    sfx.click();
+    const acc = selectedAccount();
+    if (!acc) return showInfoModal("Select Account", "Select an account to rename.");
+    showRenameModal(acc);
+  };
+  document.getElementById("btn-remove").onclick = () => {
+    sfx.click();
+    const acc = selectedAccount();
+    if (!acc) return showInfoModal("Select Account", "Select an account to remove.");
+    showConfirmModal(
+      "Remove Account",
+      `Delete '${acc.name}' from the encrypted vault?`,
+      "Remove",
+      async () => {
+        await api().remove_account(acc.id);
+        applyFullState(await api().get_state());
+      },
+      true
+    );
+  };
+
+  /* Friends Drawer Controls */
+  document.getElementById("btn-open-friends").onclick = () => {
+    sfx.click();
+    document.getElementById("friends-backdrop").classList.add("open");
+    if (!state.friends_loaded_once) triggerLoadFriends(); else renderFriends();
+    startFriendsPolling();
+  };
+  document.getElementById("btn-close-friends").onclick = () => {
+    sfx.click();
+    document.getElementById("friends-backdrop").classList.remove("open");
+    stopFriendsPolling();
+  };
+  document.getElementById("btn-refresh-friends").onclick = () => { sfx.click(); triggerLoadFriends(); };
+  document.getElementById("friend-search").oninput = renderFriends;
+  document.querySelectorAll(".chip").forEach((ch) => {
+    ch.onclick = () => {
+      sfx.click();
+      document.querySelectorAll(".chip").forEach((x) => x.classList.remove("active"));
+      ch.classList.add("active");
+      state.friend_filter = ch.dataset.filter;
+      renderFriends();
+    };
+  });
+
+  document.getElementById("toggle-dry-run").onclick = () => {
+    state.dry_run = !state.dry_run;
+    if (state.dry_run) sfx.toggleOn(); else sfx.toggleOff();
+    renderToggles();
+  };
+  document.getElementById("toggle-multi-instance").onclick = async () => {
+    const res = await api().set_multi_instance(!state.multi_instance);
+    if (res.ok) {
+      state.multi_instance = res.multi_instance;
+      if (state.multi_instance) sfx.toggleOn(); else sfx.toggleOff();
+      renderToggles();
+      syncRobloxRunningPoll();
+      if (res.warning) showInfoModal("Multi-Instance Notice", res.warning);
+    } else if (res.error) {
+      showInfoModal("Multi-Instance", res.error);
+    }
+  };
+
+  document.getElementById("btn-clean-switch").onclick = async () => {
+    const acc = selectedAccount();
+    if (!acc) return showInfoModal("Select Account", "Select an account first, or click 'Clean Launch (New Account)'.");
+    const placeId = document.getElementById("place-input").value.trim();
+    if (acc.status === "Pass Only") {
+      sfx.click();
+      showConfirmModal(
+        "First-Time Login Needed",
+        `'${acc.name}' only has a saved password (no session captured yet).\n\nCopy its password and run Clean Launch now? After signing in, it will auto-capture.`,
+        "Copy & Clean Launch",
+        async () => {
+          const cp = await api().copy_password(acc.id);
+          if (!cp.ok) { showInfoModal("Clipboard Error", cp.error || "Failed to copy password."); return; }
+          sfx.launch();
+          const r = await api().clean_launch(placeId, state.dry_run);
+          if (!r.ok && r.error) showInfoModal("Clean Launch", r.error);
+        }
+      );
+      return;
+    }
+    sfx.launch();
+    const res = await api().clean_switch(acc.id, placeId, state.dry_run);
+    if (!res.ok && res.error) showInfoModal("Clean Switch", res.error);
+  };
+
+  document.getElementById("btn-clean-launch").onclick = async () => {
+    sfx.launch();
+    const placeId = document.getElementById("place-input").value.trim();
+    const res = await api().clean_launch(placeId, state.dry_run);
+    if (!res.ok && res.error) showInfoModal("Clean Launch", res.error);
+  };
+});
+</script>
+</body>
+</html>

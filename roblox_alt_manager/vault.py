@@ -35,7 +35,12 @@ class Vault:
         self.path: Path = Path(path) if path is not None else default_vault_path()
         self.tmac_path: str = DEFAULT_TMAC_PATH
         self.adapter_name: str = ""
+        self.launcher_id: str = ""
+        self.custom_launcher_path: str = ""
+        self.multi_instance: bool = False
+        self.sfx_enabled: bool = True
         self.active_account_id: str | None = None
+        self.active_account_ids: list[str] = []
         self._accounts: list[Account] = []
         if self.path.exists():
             self._load()
@@ -44,7 +49,23 @@ class Vault:
         data = json.loads(self.path.read_text(encoding="utf-8"))
         self.tmac_path = data.get("tmac_path") or DEFAULT_TMAC_PATH
         self.adapter_name = data.get("adapter_name") or ""
-        self.active_account_id = data.get("active_account_id")
+        self.launcher_id = data.get("launcher_id") or ""
+        self.custom_launcher_path = data.get("custom_launcher_path") or ""
+        self.multi_instance = bool(data.get("multi_instance", False))
+        self.sfx_enabled = bool(data.get("sfx_enabled", True))
+        raw_ids = data.get("active_account_ids")
+        if isinstance(raw_ids, list):
+            seen_ids: list[str] = []
+            for item in raw_ids:
+                s = str(item or "").strip()
+                if s and s not in seen_ids:
+                    seen_ids.append(s)
+            self.active_account_ids = seen_ids
+        elif data.get("active_account_id"):
+            self.active_account_ids = [str(data["active_account_id"])]
+        else:
+            self.active_account_ids = []
+        self.active_account_id = self.active_account_ids[-1] if self.active_account_ids else None
         self._accounts = [
             Account(
                 id=str(item["id"]),
@@ -60,7 +81,12 @@ class Vault:
         payload = {
             "tmac_path": self.tmac_path,
             "adapter_name": self.adapter_name,
+            "launcher_id": self.launcher_id,
+            "custom_launcher_path": self.custom_launcher_path,
+            "multi_instance": bool(self.multi_instance),
+            "sfx_enabled": bool(self.sfx_enabled),
             "active_account_id": self.active_account_id,
+            "active_account_ids": list(self.active_account_ids),
             "accounts": [asdict(acc) for acc in self._accounts],
         }
         # Atomic write via sibling temp file so interrupted writes never corrupt saved accounts.
@@ -199,8 +225,9 @@ class Vault:
     def remove_account(self, account_id: str) -> None:
         acc = self._find(account_id)
         self._accounts.remove(acc)
-        if self.active_account_id == account_id:
-            self.active_account_id = None
+        if account_id in self.active_account_ids:
+            self.active_account_ids = [aid for aid in self.active_account_ids if aid != account_id]
+        self.active_account_id = self.active_account_ids[-1] if self.active_account_ids else None
         self.save()
 
     def get_cookie(self, account_id: str) -> str:
@@ -211,7 +238,18 @@ class Vault:
         return dpapi.unprotect(blob).decode("utf-8")
 
     def set_active_account(self, account_id: str | None) -> None:
-        if account_id is not None:
+        if account_id is None:
+            self.active_account_ids = []
+            self.active_account_id = None
+        else:
             self._find(account_id)
+            self.active_account_ids = [account_id]
+            self.active_account_id = account_id
+        self.save()
+
+    def add_active_account(self, account_id: str) -> None:
+        self._find(account_id)
+        self.active_account_ids = [aid for aid in self.active_account_ids if aid != account_id]
+        self.active_account_ids.append(account_id)
         self.active_account_id = account_id
         self.save()

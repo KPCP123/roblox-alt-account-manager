@@ -2,6 +2,7 @@
 import json
 import socket
 import unittest
+import unittest.mock
 
 from roblox_alt_manager import network
 
@@ -90,6 +91,172 @@ class TestNetwork(unittest.TestCase):
         )
         self.assertTrue(ok)
         self.assertEqual(attempts["n"], 3)
+
+    def test_relaunch_as_admin_uses_runas_and_module_args(self):
+        from pathlib import Path
+        seen = []
+
+        def ok_exec(sei):
+            seen.append((sei.lpVerb, sei.lpFile, sei.lpParameters, sei.lpDirectory, sei.fMask, sei.nShow))
+            return 1
+
+        self.assertTrue(
+            network.relaunch_as_admin(
+                executable=r"C:\Python\python.exe",
+                cwd=None,
+                frozen=False,
+                shell_exec=ok_exec,
+            )
+        )
+        expected_dir = str(Path(network.__file__).resolve().parent.parent)
+        self.assertEqual(
+            seen[0],
+            ("runas", r"C:\Python\python.exe", "-m roblox_alt_manager", expected_dir, 0x00000140, 1),
+        )
+
+        seen.clear()
+        self.assertTrue(
+            network.relaunch_as_admin(
+                executable=r"C:\App\RobloxAltManager.exe",
+                argv=["--minimized"],
+                cwd=r"C:\App",
+                frozen=True,
+                shell_exec=ok_exec,
+            )
+        )
+        self.assertEqual(seen[0], ("runas", r"C:\App\RobloxAltManager.exe", "--minimized", r"C:\App", 0x00000140, 1))
+
+        with self.assertRaises(PermissionError):
+            network.relaunch_as_admin(
+                executable=r"C:\Python\python.exe",
+                cwd=r"C:\Work",
+                frozen=False,
+                shell_exec=lambda _sei: 0,
+            )
+
+    def test_relaunch_as_admin_prefers_pythonw_and_detects_early_crash(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            py = Path(tmp) / "python.exe"
+            pyw = Path(tmp) / "pythonw.exe"
+            py.write_bytes(b"MZ")
+            pyw.write_bytes(b"MZ")
+            seen = []
+
+            def fake_exec(sei):
+                seen.append(sei.lpFile)
+                sei.hProcess = 1234
+                return 1
+
+            with unittest.mock.patch.object(network.sys, "executable", str(py)):
+                self.assertTrue(
+                    network.relaunch_as_admin(
+                        frozen=False,
+                        shell_exec=fake_exec,
+                        wait_process=lambda _h: None,
+                    )
+                )
+            self.assertEqual(seen[0], str(pyw))
+
+            with self.assertRaises(RuntimeError):
+                network.relaunch_as_admin(
+                    executable=str(py),
+                    frozen=False,
+                    shell_exec=fake_exec,
+                    wait_process=lambda _h: 1,
+                )
+
+    def test_run_tmac_elevated_uses_open_when_admin_and_runas_when_non_admin(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_tmac = Path(tmp) / "TMAC.exe"
+            fake_tmac.write_bytes(b"MZ")
+            seen_exec: list[tuple] = []
+            seen_wait: list[tuple[int, int]] = []
+
+            def ok_exec(sei):
+                seen_exec.append(
+                    (sei.lpVerb, sei.lpFile, sei.lpParameters, sei.lpDirectory, sei.fMask, sei.nShow)
+                )
+                sei.hProcess = 4321
+                return 1
+
+            def ok_wait(handle, timeout_ms):
+                seen_wait.append((handle, timeout_ms))
+                return 0
+
+            with unittest.mock.patch("roblox_alt_manager.network.is_admin", return_value=True):
+                rc = network.run_tmac_elevated(
+                    str(fake_tmac),
+                    ["-n", "Wi-Fi", "-r02", "-re", "-s"],
+                    shell_exec=ok_exec,
+                    wait_process=ok_wait,
+                )
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(
+                seen_exec[0],
+                ("open", str(fake_tmac), "-n Wi-Fi -r02 -re -s", str(fake_tmac.parent), 0x00000140, 0),
+            )
+            self.assertEqual(seen_wait[0], (4321, 75000))
+
+            seen_exec.clear()
+            with unittest.mock.patch("roblox_alt_manager.network.is_admin", return_value=False):
+                rc2 = network.run_tmac_elevated(
+                    str(fake_tmac),
+                    ["-n", "Wi-Fi", "-r02", "-re", "-s"],
+                    shell_exec=ok_exec,
+                    wait_process=lambda _h, _ms: 3,
+                )
+
+            self.assertEqual(rc2, 3)
+            self.assertEqual(seen_exec[0][0], "runas")
+
+    def test_run_tmac_elevated_raises_timeout_and_permission_errors(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            fake_tmac = Path(tmp) / "TMAC.exe"
+            fake_tmac.write_bytes(b"MZ")
+
+            def ok_exec(sei):
+                sei.hProcess = 99
+                return 1
+
+            with unittest.mock.patch("roblox_alt_manager.network.is_admin", return_value=True):
+                with self.assertRaises(TimeoutError) as ctx:
+                    network.run_tmac_elevated(
+                        str(fake_tmac),
+                        ["-n", "Wi-Fi", "-r02", "-re", "-s"],
+                        timeout=75.0,
+                        shell_exec=ok_exec,
+                        wait_process=lambda _h, _ms: None,
+                    )
+                self.assertIn("75s", str(ctx.exception))
+
+                with self.assertRaises(PermissionError):
+                    network.run_tmac_elevated(
+                        str(fake_tmac),
+                        ["-n", "Wi-Fi", "-r02", "-re", "-s"],
+                        shell_exec=lambda _sei: 0,
+                    )
+
+    def test_list_adapters_passes_stdin_devnull(self):
+        import subprocess
+
+        seen: list[dict] = []
+
+        def fake_runner(cmd, **kwargs):
+            seen.append(dict(kwargs))
+            return subprocess.CompletedProcess(cmd, 0, stdout="[]", stderr="")
+
+        self.assertEqual(network.list_adapters(runner=fake_runner), [])
+        self.assertEqual(seen[0].get("stdin"), subprocess.DEVNULL)
 
 
 if __name__ == "__main__":

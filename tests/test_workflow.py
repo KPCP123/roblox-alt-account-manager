@@ -3,9 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from roblox_alt_manager.launchers import LauncherInfo
 from roblox_alt_manager.network import AdapterInfo
 from roblox_alt_manager.vault import Vault
-from roblox_alt_manager.workflow import WorkflowDeps, WorkflowError, run_clean_switch
+from roblox_alt_manager.workflow import WorkflowDeps, WorkflowError, run_clean_switch, run_preflight
 
 
 class TestWorkflow(unittest.TestCase):
@@ -163,6 +164,341 @@ class TestWorkflow(unittest.TestCase):
             )
             self.assertEqual(events, ["kill", "wipe", "rotate", "launch_clean"])
             self.assertIsNone(vault.active_account_id)
+
+    def test_clean_switch_uses_selected_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "Bloxstrap.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("bloxstrap", "Bloxstrap", "bloxstrap", exe)
+            spawned = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda: (Path(tmp) / "Roblox" / "LocalStorage", 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: ("AA-BB", "02-CC"),
+                mint_ticket=lambda c: "TICKET_BLOX",
+                spawn_launcher=lambda l, uri: spawned.append((l, uri)) or [str(l.exe_path), "-player", uri or ""],
+            )
+
+            updates = run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_id,
+                launcher=launcher,
+                deps=deps,
+            )
+            self.assertEqual(len(spawned), 1)
+            self.assertEqual(spawned[0][0], launcher)
+            self.assertIn("gameinfo:TICKET_BLOX", spawned[0][1])
+            self.assertTrue(any(u.step == 5 and "Bloxstrap" in u.detail for u in updates))
+
+    def test_clean_launch_uses_selected_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, _ = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "Fishstrap.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("fishstrap", "Fishstrap", "fishstrap", exe)
+            spawned = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda: (Path(tmp) / "Roblox" / "LocalStorage", 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: ("AA-BB", "02-CC"),
+                spawn_launcher=lambda l, uri: spawned.append((l, uri)) or [str(l.exe_path), "-player"],
+            )
+
+            run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                clean_launch=True,
+                launcher=launcher,
+                deps=deps,
+            )
+            self.assertEqual(spawned, [(launcher, None)])
+
+    def test_preflight_and_workflow_fail_cleanly_on_missing_or_dir_launcher(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            mutated = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: mutated.append("kill") or [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda: mutated.append("wipe") or (Path(tmp), 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+            )
+
+            for bad_path in (Path(tmp) / "MovedLauncher.exe", Path(tmp)):
+                bad_launcher = LauncherInfo("custom", "Custom", "custom", bad_path)
+                report = run_preflight(tmac_path=tmac, adapter_name="Wi-Fi", launcher=bad_launcher, deps=deps)
+                self.assertFalse(report.launcher_ok)
+                self.assertTrue(any("launcher" in e.lower() for e in report.errors))
+
+                with self.assertRaises(WorkflowError) as ctx:
+                    run_clean_switch(
+                        vault=vault,
+                        adapter_name="Wi-Fi",
+                        tmac_path=tmac,
+                        account_id=acc_id,
+                        launcher=bad_launcher,
+                        deps=deps,
+                    )
+                self.assertEqual(ctx.exception.step, 1)
+                self.assertEqual(mutated, [])
+
+    def test_multi_instance_with_active_roblox_skips_kill_and_mac_rotation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            calls: list = []
+
+            def fake_wipe(skip_locked=False):
+                calls.append(("wipe", skip_locked))
+                return Path(tmp) / "Roblox" / "LocalStorage", 1
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: ["RobloxPlayerBeta.exe"],
+                kill_roblox=lambda: calls.append(("kill",)) or [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=fake_wipe,
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: calls.append(("rotate",)) or ("A", "B"),
+                mint_ticket=lambda c: "TICKET_MI",
+                spawn_launcher=lambda l, uri: calls.append(("spawn", uri)) or [str(l.exe_path)],
+            )
+
+            updates = run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_id,
+                launcher=launcher,
+                multi_instance=True,
+                deps=deps,
+            )
+            self.assertEqual([c[0] for c in calls], ["wipe", "spawn"])
+            self.assertEqual(calls[0], ("wipe", True))
+            by_step = {u.step: u.status for u in updates if u.status in ("ok", "skipped")}
+            self.assertEqual(by_step[1], "skipped")
+            self.assertEqual(by_step[4], "skipped")
+            self.assertEqual(by_step[5], "ok")
+
+    def test_multi_instance_with_no_running_roblox_still_rotates_mac(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            calls: list = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: calls.append("kill") or [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda skip_locked=False: calls.append(("wipe", skip_locked)) or (Path(tmp), 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: calls.append("rotate") or ("AA-BB", "02-CC"),
+                mint_ticket=lambda c: "TICKET_MI2",
+                spawn_launcher=lambda l, uri: calls.append("spawn") or [str(l.exe_path)],
+            )
+
+            updates = run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_id,
+                launcher=launcher,
+                multi_instance=True,
+                deps=deps,
+            )
+            self.assertEqual(calls, [("wipe", True), "rotate", "spawn"])
+            by_step = {u.step: u.status for u in updates if u.status in ("ok", "skipped")}
+            self.assertEqual(by_step[1], "skipped")
+            self.assertEqual(by_step[4], "ok")
+            self.assertEqual(by_step[5], "ok")
+
+    def test_clean_switch_passes_game_id_for_server_join(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            spawned: list[str | None] = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda skip_locked=False: (Path(tmp), 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: ("AA-BB", "02-CC"),
+                mint_ticket=lambda c: "TICKET_JOB",
+                spawn_launcher=lambda l, uri: spawned.append(uri) or [str(l.exe_path)],
+            )
+
+            run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_id,
+                place_id="1818",
+                game_id="job-abc-999",
+                launcher=launcher,
+                deps=deps,
+            )
+            self.assertEqual(len(spawned), 1)
+            assert spawned[0] is not None
+            self.assertIn("RequestGameJob", spawned[0])
+            self.assertIn("job-abc-999", spawned[0])
+
+            with self.assertRaises(WorkflowError) as ctx:
+                run_clean_switch(
+                    vault=vault,
+                    adapter_name="Wi-Fi",
+                    tmac_path=tmac,
+                    account_id=acc_id,
+                    place_id="",
+                    game_id="job-abc-999",
+                    launcher=launcher,
+                    deps=deps,
+                )
+            self.assertEqual(ctx.exception.step, 1)
+
+    def test_multi_instance_clean_launch_preserves_active_account(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            spawned = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: ["RobloxPlayerBeta.exe"],
+                kill_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda skip_locked=False: (Path(tmp) / "Roblox" / "LocalStorage", 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: ("AA-BB", "02-CC"),
+                spawn_launcher=lambda l, uri: spawned.append((l, uri)) or [str(l.exe_path)],
+            )
+
+            updates = run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                clean_launch=True,
+                launcher=launcher,
+                multi_instance=True,
+                deps=deps,
+            )
+            self.assertEqual(vault.active_account_id, acc_id)
+            by_step = {u.step: u.status for u in updates if u.status in ("ok", "skipped")}
+            self.assertEqual(by_step[2], "skipped")
+            self.assertEqual(by_step[5], "ok")
+
+    def test_multi_instance_step3_logs_removed_and_skipped_locked_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_id = self._make_vault_and_tmac(tmp)
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: ["RobloxPlayerBeta.exe"],
+                kill_roblox=lambda: [],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda skip_locked=False: (
+                    Path(tmp) / "Roblox" / "LocalStorage",
+                    2,
+                    ["memProfStorage1.json"],
+                ),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                mint_ticket=lambda c: "TICKET_MI3",
+                spawn_launcher=lambda l, uri: [str(l.exe_path)],
+            )
+
+            updates = run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_id,
+                launcher=launcher,
+                multi_instance=True,
+                deps=deps,
+            )
+            step3 = [u for u in updates if u.step == 3 and u.status == "ok"][0]
+            self.assertIn("2", step3.detail)
+            self.assertIn("1", step3.detail)
+            self.assertIn("memProfStorage1.json", step3.detail)
+
+    def test_multi_instance_clean_switch_tracks_multiple_active_and_single_resets(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vault, tmac, acc_a_id = self._make_vault_and_tmac(tmp)
+            acc_b = vault.add_account("AltUser2", "cookie-2")
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.write_bytes(b"MZ")
+            launcher = LauncherInfo("roblox", "Official Roblox", "roblox", exe)
+            calls = []
+
+            deps = WorkflowDeps(
+                is_admin=lambda: True,
+                list_roblox=lambda: ["RobloxPlayerBeta.exe"],
+                kill_roblox=lambda: calls.append("kill") or ["RobloxPlayerBeta.exe"],
+                validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
+                wipe_local_storage=lambda skip_locked=False: (Path(tmp) / "Roblox" / "LocalStorage", 0),
+                get_adapter=lambda name: AdapterInfo(name, "Up", "AA-BB-CC-DD-EE-01"),
+                rotate_mac=lambda p, a: ("AA-BB", "02-CC"),
+                mint_ticket=lambda c: "TICKET_MI_MULTI",
+                spawn_launcher=lambda l, uri: [str(l.exe_path)],
+            )
+
+            updates = run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_b.id,
+                launcher=launcher,
+                multi_instance=True,
+                deps=deps,
+            )
+            by_step = {u.step: u.status for u in updates if u.status in ("ok", "skipped")}
+            self.assertEqual(by_step[2], "skipped")
+            self.assertEqual(by_step[5], "ok")
+            self.assertEqual(vault.active_account_ids, [acc_a_id, acc_b.id])
+
+            # Single-instance Clean Switch kills Roblox, clears previous active IDs, then sets only acc_a_id.
+            run_clean_switch(
+                vault=vault,
+                adapter_name="Wi-Fi",
+                tmac_path=tmac,
+                account_id=acc_a_id,
+                launcher=launcher,
+                multi_instance=False,
+                deps=deps,
+            )
+            self.assertEqual(calls, ["kill"])
+            self.assertEqual(vault.active_account_ids, [acc_a_id])
+            self.assertEqual(vault.active_account_id, acc_a_id)
 
 
 if __name__ == "__main__":
