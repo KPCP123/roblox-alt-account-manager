@@ -174,13 +174,17 @@ def run_clean_switch(
     if report.errors:
         fail(1, step1_name, "; ".join(report.errors))
 
+    preserve_storage = not tmac_enabled and not clean_launch
     if dry_run:
         admin_note = "admin" if report.is_admin else ("non-admin (will prompt UAC)" if tmac_enabled else "non-admin")
         nic_note = f"NIC={adapter_name} [{report.adapter.mac if report.adapter else 'unknown'}]" if tmac_enabled else "TMAC=disabled"
         proc_note = ", ".join(report.running_roblox) if report.running_roblox else "none running"
         emit(1, step1_name, "ok", f"Dry-run preflight OK ({admin_note}, {nic_note}, Roblox={proc_note})")
         emit(2, "Clear Active Session", "skipped", "Dry run: would clear active account pointer")
-        emit(3, "Wipe LocalStorage", "skipped", f"Dry run: would wipe {report.local_storage_path}")
+        if preserve_storage:
+            emit(3, "Wipe LocalStorage", "skipped", "Dry run: would keep Roblox LocalStorage (TMAC disabled)")
+        else:
+            emit(3, "Wipe LocalStorage", "skipped", f"Dry run: would wipe {report.local_storage_path}")
         if not tmac_enabled:
             emit(4, "Rotate MAC Address", "skipped", "Dry run: would skip MAC rotation (TMAC disabled)")
         elif multi_instance and report.running_roblox:
@@ -217,27 +221,30 @@ def run_clean_switch(
 
     # Step 3: LocalStorage Cleanup
     step3_name = "Wipe LocalStorage"
-    emit(3, step3_name, "running", "Wiping Roblox LocalStorage...")
-    try:
-        if multi_instance and d.wipe_local_storage is cleaner.wipe_local_storage:
-            wipe_res = cleaner.wipe_local_storage_detailed(skip_locked=True)
-        elif multi_instance and "skip_locked" in inspect.signature(d.wipe_local_storage).parameters:
-            wipe_res = d.wipe_local_storage(skip_locked=True)  # type: ignore[call-arg]
-        else:
-            wipe_res = d.wipe_local_storage()
-        if len(wipe_res) == 3:  # type: ignore[arg-type]
-            ls_path, removed, skipped = wipe_res  # type: ignore[misc]
-        else:
-            ls_path, removed = wipe_res  # type: ignore[misc]
-            skipped = []
-        if skipped:
-            preview = ", ".join(skipped[:4]) + (", ..." if len(skipped) > 4 else "")
-            detail = f"Removed {removed} unlocked item(s), skipped {len(skipped)} locked ({preview}) in {ls_path}"
-        else:
-            detail = f"Removed {removed} item(s) from {ls_path}"
-        emit(3, step3_name, "ok", detail)
-    except Exception as exc:
-        fail(3, step3_name, exc)
+    if preserve_storage:
+        emit(3, step3_name, "skipped", "Kept Roblox LocalStorage (TMAC disabled)")
+    else:
+        emit(3, step3_name, "running", "Wiping Roblox LocalStorage...")
+        try:
+            if multi_instance and d.wipe_local_storage is cleaner.wipe_local_storage:
+                wipe_res = cleaner.wipe_local_storage_detailed(skip_locked=True)
+            elif multi_instance and "skip_locked" in inspect.signature(d.wipe_local_storage).parameters:
+                wipe_res = d.wipe_local_storage(skip_locked=True)  # type: ignore[call-arg]
+            else:
+                wipe_res = d.wipe_local_storage()
+            if len(wipe_res) == 3:  # type: ignore[arg-type]
+                ls_path, removed, skipped = wipe_res  # type: ignore[misc]
+            else:
+                ls_path, removed = wipe_res  # type: ignore[misc]
+                skipped = []
+            if skipped:
+                preview = ", ".join(skipped[:4]) + (", ..." if len(skipped) > 4 else "")
+                detail = f"Removed {removed} unlocked item(s), skipped {len(skipped)} locked ({preview}) in {ls_path}"
+            else:
+                detail = f"Removed {removed} item(s) from {ls_path}"
+            emit(3, step3_name, "ok", detail)
+        except Exception as exc:
+            fail(3, step3_name, exc)
 
     # Step 4: MAC Address Rotation
     step4_name = "Rotate MAC Address"

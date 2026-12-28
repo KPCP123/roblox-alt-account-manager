@@ -13,6 +13,7 @@ from roblox_alt_manager.friends import FriendEntry
 from roblox_alt_manager.launchers import LauncherInfo
 from roblox_alt_manager.multi_instance import MultiInstanceGuard
 from roblox_alt_manager.vault import Account, Vault
+from roblox_alt_manager.workflow import WorkflowDeps
 
 
 class TestApp(unittest.TestCase):
@@ -562,6 +563,48 @@ class TestApp(unittest.TestCase):
                     self.assertEqual(statuses_after[b.id], "Ready")
             finally:
                 api.shutdown()
+
+    @patch.object(Thread, "start", Thread.run)
+    def test_switch_and_join_preserve_local_storage_with_tmac_off(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict("os.environ", LOCALAPPDATA=tmp):
+            storage = Path(tmp) / "Roblox" / "LocalStorage"
+            storage.mkdir(parents=True)
+            settings = storage / "appStorage.json"
+            exe = Path(tmp) / "RobloxPlayerBeta.exe"
+            exe.touch()
+            vault = Vault(Path(tmp) / "vault.json")
+            account = vault.add_account("Test", "fake-cookie")
+            api = BridgeAPI(vault=vault, guard=Mock(), auto_load_adapters=False, enable_avatars=False)
+            self.addCleanup(api.shutdown)
+            api._launchers = [LauncherInfo("roblox", "Official Roblox", "roblox", exe)]
+            api.set_tmac_enabled(False)
+            at_launch: list[bool] = []
+
+            def fake_spawn(launcher, uri):
+                at_launch.append(settings.exists())
+                return [str(launcher.exe_path)]
+
+            deps = WorkflowDeps(
+                is_admin=lambda: False,
+                list_roblox=lambda: [],
+                kill_roblox=lambda: [],
+                mint_ticket=lambda cookie: "test-ticket",
+                spawn_launcher=fake_spawn,
+            )
+            with patch("roblox_alt_manager.workflow.WorkflowDeps", return_value=deps), patch.object(
+                api, "_start_session_watcher"
+            ):
+                for action, args, preserved in (
+                    (api.clean_switch, (account.id, "1818"), True),
+                    (api.clean_launch, (), False),
+                    (api.join_friend, (account.id, "1818", "job-1"), True),
+                    (api.join_friend, (account.id, "1818", ""), True),
+                ):
+                    with self.subTest(action=action.__name__, args=args):
+                        settings.write_text("{}", encoding="utf-8")
+                        at_launch.clear()
+                        self.assertTrue(action(*args)["ok"])
+                        self.assertEqual(at_launch, [preserved])
 
     def test_bridge_api_tmac_toggle_persists_and_wires_preflight_and_workflow(self):
         import time

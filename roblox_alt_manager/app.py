@@ -332,7 +332,10 @@ class BridgeAPI:
         if val:
             self._log("[TMAC] Enabled — MAC address rotation active.", "ok")
         else:
-            self._log("[TMAC] Disabled — MAC rotation & TMAC preflight checks skipped.", "skipped")
+            self._log(
+                "[TMAC] Disabled — MAC rotation and TMAC checks skipped. Clean Switch and Join Friend keep LocalStorage.",
+                "skipped",
+            )
         return {"ok": True, "tmac_enabled": val, "tmac_available": self._tmac_available()}
 
     def browse_tmac(self) -> dict[str, Any]:
@@ -716,7 +719,9 @@ class BridgeAPI:
             place_id=clean_place,
             dry_run=bool(dry_run),
             game_id=clean_game,
+            joining_friend=True,
         )
+
     def _claim_multi_instance_lock(self) -> tuple[bool, int]:
         if self._guard.owns_all:
             return True, 0
@@ -841,6 +846,7 @@ class BridgeAPI:
         place_id: str,
         dry_run: bool,
         game_id: str | None = None,
+        joining_friend: bool = False,
     ) -> dict[str, Any]:
         launcher = self._selected_launcher()
         if launcher is None:
@@ -861,6 +867,8 @@ class BridgeAPI:
 
         def task() -> None:
             mode_label = "Clean Launch" if clean_launch else "Clean Switch"
+            if joining_friend:
+                mode_label = "Join Friend"
             if dry_run:
                 mode_label += " (DRY RUN)"
             self._log(f"=== Starting {mode_label} ===")

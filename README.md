@@ -1,17 +1,31 @@
-# Roblox Alt Account Manager v2.0.2
+# Roblox Alt Account Manager v2.0.3
 
 Manage multiple Roblox accounts on Windows, launch Roblox through the official client, Bloxstrap, or Fishstrap, and find friends across all your accounts or just one.
 
-## What's New in v2.0.2
+## What's New in v2.0.3
 
-- **Friends by account.** Open **Friends** and choose a name from the **Account** dropdown to see that account's friends. Choose **All accounts** to return to the combined list. Search, status filters, and live updates follow your selection.
-- **Button tooltips.** Hover over a button to see what it does. This includes icon buttons, disabled controls, and buttons in dialogs. Some tips change with the current setting.
+Turn off **Use TMAC** under **Network & TMAC** to keep local Roblox settings such as dark mode when switching accounts or joining friends. The manager leaves the entire `%LOCALAPPDATA%\Roblox\LocalStorage` folder intact, including session files.
+
+| Action | Use TMAC off | Use TMAC on |
+| --- | --- | --- |
+| Clean Switch with a saved session | Keep local data | Clear local data |
+| Join Friend, including Join with Active | Keep local data | Clear local data |
+| Clean Launch or Launch Another Account | Clear local data | Clear local data |
+
+For a **Pass Only** account, **Copy & Clean Launch** clears local data even with TMAC off. In **Multi-Instance** mode, cleanup skips locked files.
+
+The **Use TMAC** and **Clean Switch** tooltips reflect the current setting. Turn on **Dry Run** and check Step 3 in the **Workflow Log** to see whether the manager would clear local data. The log now labels friend joins as **Join Friend**.
 
 ## Download
 
-Check the [latest published release](https://github.com/KPCP123/roblox-alt-account-manager/releases/latest) for a standalone Windows executable. If v2.0.2 isn't listed yet, [build it from this checkout](#build-the-windows-executable).
+Check the [latest published release](https://github.com/KPCP123/roblox-alt-account-manager/releases/latest) for a standalone Windows executable. If v2.0.3 isn't listed yet, [build it from this checkout](#build-the-windows-executable).
 
-Run `RobloxAltManager_2.0.2.exe` without installing Python. Windows asks for administrator permission at startup. You can confirm the version in the title bar or under **Properties → Details** on the EXE.
+Run `RobloxAltManager_2.0.3.exe` without installing Python. Windows asks for administrator permission at startup. You can confirm the version in the title bar or under **Properties → Details** on the EXE.
+
+## Features from v2.0.2
+
+- **Friends by account.** Open **Friends** and choose a name from the **Account** dropdown to see that account's friends. Choose **All accounts** to return to the combined list. Search, status filters, and live updates follow your selection.
+- **Button tooltips.** Hover over a button to see what it does. This includes icon buttons, disabled controls, and buttons in dialogs. Some tips change with the current setting.
 
 ## Features from v2.0.1 and earlier
 
@@ -26,12 +40,12 @@ Run `RobloxAltManager_2.0.2.exe` without installing Python. Windows asks for adm
 ## Core Workflow
 
 - **DPAPI-Encrypted Vault**: Stores account sessions (`.ROBLOSECURITY` cookies) and optional saved passwords encrypted at rest via Windows DPAPI (`CryptProtectData` / `CryptUnprotectData`) in `%LOCALAPPDATA%\RobloxAltManager\vault.json` using atomic writes. Nothing sensitive is stored or logged in plaintext.
-- **One-Click Clean Switch** (5-step sequence, halting immediately on failure):
-  1. **Preflight & Process Check**: Verifies prerequisites, launcher executable, and running Roblox/bootstrapper processes (skipped when **Multi-Instance** is ON).
-  2. **Clear Active Session**: Resets active account tracking before touching local files (preserved when **Multi-Instance** has an active client running).
-  3. **Safe LocalStorage Wipe**: Dynamically resolves `%LOCALAPPDATA%\Roblox\LocalStorage` (guarded against empty env vars, path traversal, and symlinks/junctions) and removes unlocked session files (skipping locked files under **Multi-Instance**).
-  4. **MAC Address Rotation & Verification**: Rotates the selected network adapter's MAC via Technitium MAC Address Changer (`TMAC.exe -n "<adapter>" -r02 -re -s`), waits for the adapter to return to `Up`, verifies the MAC changed, and confirms DNS/network connectivity (skipped while another client is active under **Multi-Instance** to prevent Error 277 disconnects).
-  5. **Launch Roblox**: Mints a fresh one-time authentication ticket from `auth.roblox.com` and launches via the selected launcher/bootstrapper (`RequestGameJob` / `RequestGame` / Desktop App), marking launched accounts `Active`.
+- **One-Click Clean Switch** runs five steps and stops on failure.
+  1. **Preflight & Process Check** — The manager checks the launcher, the LocalStorage path, and running Roblox processes. **Multi-Instance** keeps existing clients open.
+  2. **Clear Active Session** — The manager resets its active account list unless **Multi-Instance** has a running client.
+  3. **Wipe LocalStorage** — With **Use TMAC** off, **Clean Switch** and **Join Friend** skip this step. **Clean Launch** runs cleanup with either setting. Path validation guards against missing environment variables, path traversal, symlinks, and junctions.
+  4. **MAC Address Rotation & Verification** — The manager skips rotation when **Use TMAC** is off or when **Multi-Instance** has a running client. Otherwise, it runs Technitium MAC Address Changer (`TMAC.exe -n "<adapter>" -r02 -re -s`), waits for the adapter to return to `Up`, verifies the MAC changed, and checks DNS and network connectivity.
+  5. **Launch Roblox** — The manager requests a one-time authentication ticket from `auth.roblox.com`, starts the selected launcher, and marks the account `Active`.
 - **Clean Launch (New Account) / Launch Another Account**: Launches a clean client with no account injected and watches `RobloxCookies.dat` (up to 5 minutes) to capture and encrypt your new session automatically.
 - **Session Capture & Chrome CSV Import**: Capture the currently logged-in desktop session in one click, or import saved Roblox logins from a Chrome Passwords CSV (passwords encrypted with DPAPI; copy password to clipboard for first-time login).
 - **Preflight, Dry Run & MAC Restore**: Test prerequisites without making changes (`Preflight` / `Dry Run`), and restore your adapter's original hardware MAC in one click (`Restore MAC`).
@@ -48,7 +62,7 @@ Run `RobloxAltManager_2.0.2.exe` without installing Python. Windows asks for adm
 
 ### Run from Source
 
-Download or clone [the repository](https://github.com/KPCP123/roblox-alt-account-manager) and open PowerShell in the project folder. For v2.0.2, check that `roblox_alt_manager/__init__.py` lists `2.0.2` before running these commands.
+Download or clone [the repository](https://github.com/KPCP123/roblox-alt-account-manager) and open PowerShell in the project folder. For v2.0.3, check that `roblox_alt_manager/__init__.py` lists `2.0.3` before running these commands.
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -70,7 +84,13 @@ python -m pip install -r requirements.txt pyinstaller
 python build_exe.py
 ```
 
-The build writes `RobloxAltManager_2.0.2.exe` to the `RAAM_Releases` folder next to the project folder. If that folder doesn't exist, the build uses `dist` inside the project. The filename, title bar, and Windows file and product versions all use `__version__` from `roblox_alt_manager/__init__.py`.
+If you use `uv`, you can build with one command from the same folder.
+
+```powershell
+uv run --no-project --python 3.12 --with-requirements requirements.txt --with pyinstaller python build_exe.py
+```
+
+The build writes `RobloxAltManager_2.0.3.exe` to the `RAAM_Releases` folder next to the project folder. If that folder doesn't exist, the build uses `dist` inside the project. The filename, title bar, and Windows file and product versions all use `__version__` from `roblox_alt_manager/__init__.py`.
 
 ## Usage
 
@@ -84,7 +104,7 @@ The build writes `RobloxAltManager_2.0.2.exe` to the `RAAM_Releases` folder next
    - Open **Friends**. The **Account** dropdown starts on **All accounts** and lists individual accounts marked **Ready** or **Active**. **Pass Only** accounts need a saved session before they appear.
    - Choose an account, then search by name or select **All**, **In Game**, or **Online**. **Refresh** reloads the current list.
    - Click **Join** to check server status and choose which account to play with. Filtering the list doesn't switch your active account.
-   - Toggle **Dry Run** to preview the 5 workflow steps without making changes, or click **Clean Switch** to run live.
+   - Turn on **Dry Run** to preview the five steps without clearing files or launching Roblox. Confirming **Copy & Clean Launch** still copies the saved password to your clipboard during a preview.
 4. **Restore Original MAC**: Click **Restore MAC** anytime to run `TMAC.exe -n "<adapter>" -m -re -s` and revert to the adapter's hardware MAC.
 
 ## Security Notes

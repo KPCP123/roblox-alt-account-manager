@@ -708,7 +708,7 @@
       <div class="card-header">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M5 17v-3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3"/><line x1="12" y1="7" x2="12" y2="12"/></svg>
         <span class="card-title">Network &amp; TMAC</span>
-        <button type="button" class="toggle-wrap compact-toggle on" id="toggle-tmac" role="switch" aria-checked="true" title="Use TMAC to change the adapter’s MAC address before launching Roblox.">
+        <button type="button" class="toggle-wrap compact-toggle on" id="toggle-tmac" role="switch" aria-checked="true" title="Enable MAC rotation and clear local Roblox data when switching accounts or joining friends.">
           <span class="pill"></span>
           <span>Use TMAC</span>
         </button>
@@ -1123,7 +1123,7 @@ function renderTmacState() {
     tmacBtn.classList.toggle("on", on);
     tmacBtn.setAttribute("aria-checked", on ? "true" : "false");
     tmacBtn.disabled = state.busy;
-    setButtonHint(tmacBtn, on && "Skip MAC address changes on future launches and switches.");
+    setButtonHint(tmacBtn, on && "Disable MAC rotation and keep local Roblox data when switching accounts or joining friends.");
   }
   const macLbl = document.getElementById("mac-label");
   const tmacRow = document.getElementById("tmac-path-row");
@@ -1432,10 +1432,15 @@ function renderFriends() {
 }
 
 function updateSwitchHint() {
-  const needsLogin = selectedAccount()?.status === "Pass Only";
-  setButtonHint(document.getElementById("btn-clean-switch"), needsLogin
-    ? "Review the sign-in options for this password-only account."
-    : state.dry_run && "Preview the account switch without launching Roblox.");
+  let hint;
+  if (selectedAccount()?.status === "Pass Only") {
+    hint = "Review the sign-in options for this password-only account.";
+  } else if (state.dry_run) {
+    hint = "Preview the account switch without launching Roblox.";
+  } else if (!state.tmac_enabled) {
+    hint = "Launch with the selected account and keep local Roblox data.";
+  }
+  setButtonHint(document.getElementById("btn-clean-switch"), hint);
 }
 
 function renderToggles() {

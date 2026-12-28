@@ -524,7 +524,7 @@ class TestWorkflow(unittest.TestCase):
             self.assertFalse(report.tmac_exists)
             self.assertIsNone(report.adapter)
 
-    def test_clean_switch_skips_step4_when_tmac_disabled_live_and_dry_run(self):
+    def test_clean_switch_skips_wipe_and_mac_rotation_when_tmac_disabled(self):
         with tempfile.TemporaryDirectory() as tmp:
             vault, _tmac, acc_id = self._make_vault_and_tmac(tmp)
             exe = Path(tmp) / "RobloxPlayerBeta.exe"
@@ -536,7 +536,7 @@ class TestWorkflow(unittest.TestCase):
                 list_roblox=lambda: [],
                 kill_roblox=lambda: [],
                 validate_local_storage=lambda: Path(tmp) / "Roblox" / "LocalStorage",
-                wipe_local_storage=lambda skip_locked=False: (Path(tmp) / "Roblox" / "LocalStorage", 1),
+                wipe_local_storage=lambda **kw: self.fail("Clean Switch must preserve LocalStorage with TMAC off"),
                 get_adapter=lambda _name: (_ for _ in ()).throw(AssertionError("get_adapter must not run")),
                 rotate_mac=lambda _p, _a: (_ for _ in ()).throw(AssertionError("rotate_mac must not run")),
                 mint_ticket=lambda _c: "TICKET_NO_TMAC",
@@ -554,6 +554,10 @@ class TestWorkflow(unittest.TestCase):
                 tmac_enabled=False,
                 deps=deps,
             )
+            dry_step3 = next(u for u in dry_updates if u.step == 3)
+            self.assertEqual(dry_step3.status, "skipped")
+            self.assertIn("TMAC disabled", dry_step3.detail)
+            self.assertNotIn("would wipe", dry_step3.detail)
             dry_step4 = [u for u in dry_updates if u.step == 4][0]
             self.assertEqual(dry_step4.status, "skipped")
             self.assertIn("TMAC disabled", dry_step4.detail)
@@ -572,7 +576,8 @@ class TestWorkflow(unittest.TestCase):
                 )
                 by_step = {u.step: u for u in updates if u.status in ("ok", "skipped")}
                 self.assertEqual(by_step[1].status, "skipped" if multi else "ok")
-                self.assertEqual(by_step[3].status, "ok")
+                self.assertEqual([u.status for u in updates if u.step == 3], ["skipped"])
+                self.assertIn("TMAC disabled", by_step[3].detail)
                 self.assertEqual(by_step[4].status, "skipped")
                 self.assertIn("TMAC disabled", by_step[4].detail)
                 self.assertEqual(by_step[5].status, "ok")
